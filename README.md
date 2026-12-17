@@ -1,0 +1,93 @@
+# Flutlicht – Fußball-Quiz
+
+Ein Fußball-Quiz im Pixel-Art-Stil, mit einem animierten Stadion bei Nacht.
+Es braucht kein Build-Werkzeug und keine Installation: reines HTML, CSS und JavaScript.
+
+## Spielarten
+
+- **Umfrage-Modi** (freie Antwort, 5 Fragen, 30 Sekunden pro Frage)
+  - *Häufigste*: Je öfter eine Antwort gegeben wird, desto höher der Marktwert.
+  - *Seltenste*: Die seltenste gültige Antwort gewinnt.
+  - *Älteste* / *Neueste*: Die früheste bzw. jüngste Jahreszahl gewinnt.
+- **Wissensquiz** (Multiple Choice, 7 Fragen, 20 Sekunden pro Frage) in den Kategorien
+  Bundesliga, WM & EM, Legenden, Europa und Zufallsmix.
+
+Gewertet wird als Transfer-Marktwert: 1 Punkt = 250.000 €, also bis zu 25 Mio. € pro Frage.
+
+## Aufbau
+
+```
+index.html            Seitengerüst: Kopfbereich mit Stadion, Spielfläche, Skripte
+css/style.css         Farben, Schriften, Kacheln, Zeitleiste, Ergebnisbildschirm
+js/fragen-quiz.js     Fragen des Wissensquiz (Konstante Q)
+js/fragen-umfrage.js  Fragen der Umfrage-Modi (Konstante SV)
+js/spiel.js           Spiellogik: Antworterkennung, Wertung, Menü und Bildschirme
+js/stadion.js         Das animierte Pixel-Stadion (Canvas, 240 × 100 Pixel)
+```
+
+Die Skripte werden in dieser Reihenfolge geladen: zuerst die beiden Fragen-Dateien,
+dann `spiel.js`, zuletzt `stadion.js`.
+
+## Starten
+
+Die Seite lädt ihre Skripte als eigene Dateien. Manche Browser blockieren das, wenn man
+`index.html` per Doppelklick öffnet. Am zuverlässigsten startest du einen kleinen
+lokalen Server im Projektordner:
+
+```powershell
+python -m http.server 8765 --bind 127.0.0.1
+```
+
+Danach im Browser `http://127.0.0.1:8765` öffnen.
+
+### Hosten mit GitHub Pages
+
+Das Projekt ist eine statische Seite. Unter *Settings → Pages* den Branch `main` und den
+Ordner `/ (root)` wählen, dann ist das Spiel unter `https://<nutzer>.github.io/<repo>/`
+erreichbar.
+
+## Fragen ergänzen
+
+### Wissensquiz (`js/fragen-quiz.js`)
+
+Jede Frage ist ein Array aus Frage, vier Antworten und einem Fakt. **Die richtige Antwort
+steht immer an erster Stelle**, die Reihenfolge wird im Spiel gemischt:
+
+```js
+["Wer erzielte das erste Tor der Bundesliga-Geschichte?",
+ ["Timo Konietzka","Uwe Seeler","Lothar Emmerich","Rudi Brunnenmeier"],
+ "Der Dortmunder traf am 24. August 1963 nach 58 Sekunden in Bremen."],
+```
+
+### Umfrage-Modi (`js/fragen-umfrage.js`)
+
+```js
+{id:'tuchel-stationen',            // eindeutige ID der Frage
+ q:"Nenne eine Profimannschaft, …", // Fragetext
+ p:1,                              // optional: Personen, der Nachname allein zählt auch
+ h:"Es zählt das Jahr …",          // optional: was die Jahreszahl bedeutet
+ a:["Borussia Dortmund|80|2015|dortmund;bvb", …]}
+```
+
+Jede Antwort hat das Format `Name|Bekanntheit|Jahr|Alias;Alias`:
+
+- **Bekanntheit** (1–100) schätzt, wie oft Fußballfans diese Antwort geben. Daraus ergeben sich
+  Prozente und Marktwert in *Häufigste* und *Seltenste*.
+- **Jahr** ist nötig, damit die Frage in *Älteste* und *Neueste* vorkommt. Ohne Jahr bei
+  allen Antworten erscheint die Frage nur in *Häufigste* und *Seltenste*.
+- **Aliase** sind weitere Schreibweisen. Groß- und Kleinschreibung, Akzente und Umlaute
+  (ä = ae) werden ignoriert, und kleine Tippfehler toleriert das Spiel.
+
+Nur Antworten aus der Liste werden akzeptiert. Fehlt eine richtige Antwort, lehnt das
+Spiel sie ab.
+
+## Häufigkeiten
+
+Wie oft eine Antwort gegeben wird, ist eine Schätzung: der Wert *Bekanntheit* jeder
+Antwort in `js/fragen-umfrage.js`. Es gibt keine Datenbank und keinen Server. Bestwerte
+speichert der Browser in `localStorage`.
+
+## Schriften
+
+Die Pixelschriften *Silkscreen* und *Pixelify Sans* kommen von Google Fonts. Ohne
+Internet nutzt die Seite Ersatzschriften und funktioniert genauso.

@@ -1,0 +1,25 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Flutlicht – Fußball-Quiz</title>
+<meta name="claude:search" content="Ein Fußball-Quiz im Pixel-Art-Stil mit zwei Spielarten: Umfrage-Modi, in denen man frei eine Antwort eintippt und für die häufigste, seltenste, älteste oder neueste gültige Antwort punktet, und ein klassisches Multiple-Choice-Quiz in vier Kategorien (Bundesliga, WM & EM, Legenden, Europa). Über einem animierten Stadion bei Nacht unter Flutlicht stehen flache Retro-Kacheln mit Pixelschrift und eine ablaufende Zeitleiste. Ähnlich wie ein tägliches Trivia-, Familien-Duell- oder Arcade-Quizspiel.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Silkscreen:wght@400;700&family=Pixelify+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+<header class="hero">
+  <canvas id="sky" width="240" height="100" aria-hidden="true"></canvas>
+  <div class="title"><h1>Flutlicht</h1><p>Das Fußball-Quiz unter Flutlicht</p></div>
+</header>
+<main><div class="panel" id="app" aria-live="polite"></div>
+<p class="note">Fragen zu Fußballgeschichte bis 2025. Wie häufig eine Antwort ist, haben wir geschätzt. Bestwerte bleiben nur in diesem Browser gespeichert.</p></main>
+<script src="js/fragen-quiz.js"></script>
+<script src="js/fragen-umfrage.js"></script>
+<script src="js/spiel.js"></script>
+<script src="js/stadion.js"></script>
+</body>
+</html>
