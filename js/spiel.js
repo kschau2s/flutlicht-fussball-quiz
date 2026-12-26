@@ -4,7 +4,7 @@ const nz=s=>s.toLowerCase().replace(/ß/g,'ss').normalize('NFD').replace(/[̀-ͯ
 SV.forEach(s=>s.a=s.a.map(t=>{const [n,w,y,al]=t.split('|'),k=new Set([nz(n),...(al||'').split(';').filter(Boolean).map(nz)]);
   if(s.p){const last=n.split(' ').pop();if(last.length>=3)k.add(nz(last))}return{n,key:nz(n),w:+w,y:y?+y:null,k:[...k]}}));
 const lev=(a,b)=>{let p=[...Array(b.length+1).keys()];for(let i=1;i<=a.length;i++){const c=[i];for(let j=1;j<=b.length;j++)c[j]=Math.min(p[j]+1,c[j-1]+1,p[j-1]+(a[i-1]==b[j-1]?0:1));p=c}return p[b.length]};
-const match=(sv,txt)=>{const s=nz(txt);if(!s)return -1;let bi=-1,bd=99;
+const match=(sv,txt)=>{const s=nz(txt);if(!s||sv.x?.some(n=>nz(n)==s))return -1;let bi=-1,bd=99;
   sv.a.forEach((a,i)=>a.k.forEach(k=>{const d=k==s?0:lev(k,s);if(d<bd){bd=d;bi=i}}));
   return bd<=(s.length>=8?2:s.length>=5?1:0)?bi:-1};
 
@@ -49,7 +49,8 @@ const total=S=>S.res.reduce((a,r)=>a+r.p,0);
 const maxOf=id=>(modeOf(id)?5:7)*100;
 let S={v:'menu'},raf=0,t0=0,T=20;
 
-function save(){window.claude?.hot?.snapshot?.(()=>({...S,left:S.pick==null&&(S.v=='q'||S.v=='s')?Math.max(0,T-(performance.now()-t0)/1000):null}))}
+let ansicht='tag';
+function save(){if(S.tag)Tagesquiz.sichern(S,S.pick==null&&S.v!='res'?Date.now()+T*1000-(performance.now()-t0):null);window.claude?.hot?.snapshot?.(()=>({...S,left:S.pick==null&&(S.v=='q'||S.v=='s')?Math.max(0,T-(performance.now()-t0)/1000):null}))}
 
 const tafel=document.getElementById('tafel'),wenigBewegung=matchMedia('(prefers-reduced-motion: reduce)');
 // Je höher der Marktwert, desto mehr Lampen brennen
@@ -94,18 +95,26 @@ const modusBild=id=>{const an='#ffe27a',aus='#4a58a8',R=(x,y,w,h,f)=>`<rect x="$
     s+=`<g class="${alt?'rollalt':'rollneu'}">${R(alt?8:50,11,6,4,'#f4f7ff')+R(alt?9:51,10,4,6,'#f4f7ff')+R(alt?10:52,12,2,2,'#0c1133')}</g>`}
   return `<svg class="bild" viewBox="0 0 64 24" aria-hidden="true">${s}</svg>`};
 function menu(){
-  cancelAnimationFrame(raf);S={v:'menu'};save();Stadion.menue();
-  const best=store.get(),zeiger=icon(ball,'currentColor','ball'),wert=c=>best[c.id]?`<span class="wert">Rekord ${mw(best[c.id])}</span>`:'';
+  cancelAnimationFrame(raf);S={v:'menu'};save();Stadion.menue();tafel.dataset.tag=Tagesquiz.heute();
+  const best=store.get(),zeiger=icon(ball,'currentColor','ball'),tag=ansicht=='tag',st=Tagesquiz.stand(),serie=Tagesquiz.serie(),alleModi=[MIX,...MODES,...CATS];
+  const offen=alleModi.filter(c=>st.m[c.id]?.v!='res').length;
+  const heuteText=c=>{const d=st.m[c.id];return !d?'':d.v=='res'?'Heute '+mw(total(d)):'Weiterspielen'};
+  const wert=c=>tag?`<span class="wert">${heuteText(c)||'Noch offen'}</span>`:best[c.id]?`<span class="wert">Rekord ${mw(best[c.id])}</span>`:'';
+  const zu=c=>tag&&st.m[c.id]?.v=='res'?' erledigt':'',nQ=tag?Tagesquiz.ANZAHL:7;
   tafel.innerHTML='<h1>Flutlicht</h1><p class="unter">Das Fußball-Quiz</p>';
   app.innerHTML=`<div class="fenster menue">
-  <button class="wahl gross sel" data-cat="mix">${zeiger}<span>Anpfiff</span><small>Zufallsmix: 7 Fragen aus allen Themen${best.mix?`<br>Bestwert ${mw(best.mix)}`:''}</small></button>
+  <div class="reiter" role="group" aria-label="Spielart"><button data-ansicht="tag" aria-pressed="${tag}">Tagesquiz</button><button data-ansicht="frei" aria-pressed="${!tag}">Freies Spiel</button></div>
+  <p class="taginfo">${tag?`<b>${Tagesquiz.datum(st.tag)}</b><span>${offen?`${9-offen} von 9 gespielt`:'Alles gespielt!'}${serie?` · Serie: ${serie} ${serie==1?'Tag':'Tage'}`:''}</span><span>Neue Fragen in <span id="rest">${Tagesquiz.rest()}</span></span>`:'<span>Zufällige Fragen, so oft du willst</span>'}</p>
+  <button class="wahl gross sel${zu(MIX)}" data-cat="mix">${zeiger}<span>${tag?'Tagesmix':'Anpfiff'}</span><small>${tag?'':'Zufallsmix: '}${nQ} Fragen aus allen Themen${tag?`<br>${heuteText(MIX)||'Noch offen'}`:best.mix?`<br>Bestwert ${mw(best.mix)}`:''}</small></button>
   <h2 class="gruppe"><span class="feld" aria-hidden="true"><i></i></span>Selbst antworten<small>5 Fragen, je 30 Sekunden</small></h2>
-  <div class="kacheln">${MODES.map(m=>`<button class="wahl kachel" data-mode="${m.id}">${zeiger}${modusBild(m.id)}<span class="name">${m.name}</span><small>${m.sub}</small><span class="bsp">${m.bsp[0]}<b>${m.bsp[1]}</b></span>${wert(m)}</button>`).join('')}</div>
-  <h2 class="gruppe"><span class="vier" aria-hidden="true"><i></i><i></i><i></i><i></i></span>Aus vier wählen<small>7 Fragen, je 20 Sekunden</small></h2>
-  <div class="kacheln">${CATS.map(c=>`<button class="wahl kachel thema" data-cat="${c.id}">${zeiger}${icon(c.ic,'#ffe27a','gross-ic')}<span class="name">${c.name}</span><small>${c.sub}</small>${wert(c)}</button>`).join('')}</div></div>
+  <div class="kacheln">${MODES.map(m=>`<button class="wahl kachel${zu(m)}" data-mode="${m.id}">${zeiger}${modusBild(m.id)}<span class="name">${m.name}</span><small>${m.sub}</small><span class="bsp">${m.bsp[0]}<b>${m.bsp[1]}</b></span>${wert(m)}</button>`).join('')}</div>
+  <h2 class="gruppe"><span class="vier" aria-hidden="true"><i></i><i></i><i></i><i></i></span>Aus vier wählen<small>${nQ} Fragen, je 20 Sekunden</small></h2>
+  <div class="kacheln">${CATS.map(c=>`<button class="wahl kachel thema${zu(c)}" data-cat="${c.id}">${zeiger}${icon(c.ic,'#ffe27a','gross-ic')}<span class="name">${c.name}</span><small>${c.sub}</small>${wert(c)}</button>`).join('')}</div></div>
   <div class="leiste"><button class="knopf" id="howb" aria-expanded="false" aria-controls="how">So geht's</button><button class="knopf" id="vitb" aria-expanded="false" aria-controls="vit">Vitrine</button><button class="knopf" data-ton></button></div>
   <div class="fenster text" id="how" hidden><h2>So geht's</h2><ul>
   <li><b>Der Angriff:</b> Jede Frage ist ein Angriff. Triffst du, steigt dein Marktwert und im Stadion gehen mehr Lampen an.</li>
+  <li><b>Tagesquiz:</b> Jeder Modus hat jeden Tag fünf neue Fragen, für alle dieselben. Du kannst jeden Modus nur einmal am Tag spielen, und die Uhr läuft auch weiter, wenn du die Seite verlässt. Um Mitternacht deutscher Zeit gibt es neue Fragen.</li>
+  <li><b>Freies Spiel:</b> Zufällige Fragen, so oft du willst. Die Fragen aus dem heutigen Tagesquiz kommen dort nicht vor.</li>
   <li><b>Selbst antworten:</b> Tippe eine gültige Antwort ein, dafür hast du 30 Sekunden. Ungültige Antworten werden abgelehnt, du darfst es nochmal versuchen, solange die Zeit läuft. Kleine Tippfehler sind okay.</li>
   <li><b>Häufigste / Seltenste:</b> Marktwert danach, wie oft Fußballfans eine Antwort geben würden (unsere Schätzung). Die häufigste bzw. seltenste Antwort steigert deinen Marktwert um 25 Mio. €.</li>
   <li><b>Älteste / Neueste:</b> Marktwert nach Platz in der Zeitleiste, die Frage sagt, welches Jahr zählt.</li>
@@ -114,16 +123,32 @@ function menu(){
   <div class="fenster text" id="vit" hidden><h2>Deine Vitrine</h2>Für jeden Modus steht hier ein Pokal: Blau ab 35 %, Silber ab 65 % und Gold ab 85 % des höchsten Marktwerts.
   <div class="regal">${[MIX,...MODES,...CATS].map(c=>{const p=best[c.id]||0,f=p/maxOf(c.id);return `<div class="fach${p?' hat':''}">${pokal(f)}<span>${c.name}<b>${p?mw(p):'Noch offen'}</b>${stufe(f)?`<i class="vh">Pokal in ${stufe(f)}</i>`:''}</span></div>`}).join('')}</div></div>`;
   const alle=[...app.querySelectorAll('.wahl')],zeig=b=>alle.forEach(x=>x.classList.toggle('sel',x==b));
-  alle.forEach(b=>{b.onfocus=()=>zeig(b);b.onmouseenter=()=>zeig(b);b.onclick=()=>b.dataset.mode?startS(b.dataset.mode):start(b.dataset.cat)});
+  alle.forEach(b=>{b.onfocus=()=>zeig(b);b.onmouseenter=()=>zeig(b);b.onclick=()=>{const id=b.dataset.mode||b.dataset.cat;ansicht=='tag'?startTag(id):b.dataset.mode?startS(id):start(id)}});
+  app.querySelectorAll('[data-ansicht]').forEach(b=>b.onclick=()=>{ansicht=b.dataset.ansicht;menu();app.querySelector(`[data-ansicht="${ansicht}"]`).focus({preventScroll:true})});
   [['howb','how'],['vitb','vit']].forEach(([k,z],n,l)=>document.getElementById(k).onclick=()=>{l.forEach(([k2,z2])=>{const e=document.getElementById(z2);e.hidden=z2!=z||!e.hidden;document.getElementById(k2).setAttribute('aria-expanded',!e.hidden)});
     const e=document.getElementById(z);if(!e.hidden)e.scrollIntoView({block:'nearest',behavior:wenigBewegung.matches?'auto':'smooth'})});
   fertig();
 }
 
+// ---------- Tagesquiz ----------
+function startTag(id){
+  const d=Tagesquiz.spiel(id);
+  if(d){const{bis,...s}=d;S=s;if(S.v=='res')return result();
+    const left=bis?Math.max(0,(bis-Date.now())/1000):0;return S.v=='s'?askS(Math.min(30,left)):ask(Math.min(20,left))}
+  const tag=Tagesquiz.heute(),ids=Tagesquiz.plan(tag)[id];
+  S={v:modeOf(id)?'s':'q',cat:id,tag,ids,i:0,res:[],pick:null,draft:''};
+  Ton.pfiff();
+  if(S.v=='s')return askS(30);
+  S.ord=ids.map(r=>Tagesquiz.reihenfolge(tag,r));ask(20);
+}
+// Im freien Spiel bleiben die Fragen des heutigen Tagesquiz außen vor
+const heutige=()=>new Set(Object.values(Tagesquiz.plan(Tagesquiz.heute())).flat());
+setInterval(()=>{const r=document.getElementById('rest');if(!r)return;if(document.getElementById('tafel').dataset.tag!=Tagesquiz.heute())menu();else r.textContent=Tagesquiz.rest()},15000);
+
 // ---------- Umfrage-Modi ----------
 const nachOben=()=>scrollTo(0,0);
 function startS(mode){
-  const m=modeOf(mode),pool=SV.map((s,i)=>i).filter(i=>SV[i].a.every(a=>a[m.key]!=null));
+  const m=modeOf(mode),h=heutige(),pool=SV.map((s,i)=>i).filter(i=>!h.has(i)&&SV[i].a.every(a=>a[m.key]!=null));
   S={v:'s',cat:mode,ids:shuf(pool).slice(0,5),i:0,res:[],pick:null,draft:''};
   Ton.pfiff();askS(30);
 }
@@ -177,7 +202,7 @@ function revealS(){
 
 // ---------- Wissensquiz ----------
 function start(cat){
-  const pool=cat=='mix'?Object.keys(Q).flatMap(k=>Q[k].map((_,i)=>k+':'+i)):Q[cat].map((_,i)=>cat+':'+i);
+  const h=heutige(),pool=(cat=='mix'?Object.keys(Q).flatMap(k=>Q[k].map((_,i)=>k+':'+i)):Q[cat].map((_,i)=>cat+':'+i)).filter(r=>!h.has(r));
   const ids=shuf(pool).slice(0,7);
   S={v:'q',cat,ids,ord:ids.map(()=>shuf([0,1,2,3])),i:0,res:[],pick:null};
   Ton.pfiff();ask(20);
@@ -219,21 +244,21 @@ function next(){
 function result(){
   cancelAnimationFrame(raf);
   const surv=!!modeOf(S.cat);S.v='res';S.surv=surv;
-  const sc=total(S),max=S.ids.length*100,c=catOf(S.cat),best=store.get(),rec=sc>(best[S.cat]||0);
+  const sc=total(S),max=S.ids.length*100,c=catOf(S.cat),tag=S.tag?'Tagesquiz vom '+Tagesquiz.datum(S.tag):'',best=store.get(),rec=sc>(best[S.cat]||0);
   const neuesEnde=!S.saved;if(!S.saved){S.rekord=rec&&sc>0;if(rec){best[S.cat]=sc;store.set(best)}}S.saved=1;save();
   const f=sc/max,name=surv?c.name+' Antwort':c.name;
   const title=f>=.85?'Weltstar – Rekordtransfer!':f>=.65?'Topklub-Kandidat':f>=.35?'Solider Bundesligaprofi':f>0?'Leihspieler – Kopf hoch!':'Ablösefrei';
   const sub=surv?`${S.res.filter(r=>r.p==100).length}× Platz 1`:`${S.res.filter(r=>r.ok).length} von ${S.ids.length} richtig`;
   if(neuesEnde)Ton.ende();nachOben();Stadion.ende(hell(),f>=.65);
   tafel.innerHTML=`<h1 class="vh">Flutlicht</h1><div class="werte"><div>Marktwert von höchstens ${mw(max)}<b>${mw(sc)}</b></div></div><div class="unten"><div class="ruf">Abpfiff</div></div>`;
-  app.innerHTML=`<div class="fenster res"><h2>${title}</h2><p>${esc(name)}: ${sub}</p>${S.rekord?'<p class="rekord">Neuer Bestwert!</p>':''}
+  app.innerHTML=`<div class="fenster res"><h2>${title}</h2>${tag?`<p>${tag}</p>`:''}<p>${esc(name)}: ${sub}</p>${S.rekord?'<p class="rekord">Neuer Bestwert!</p>':''}
   <div class="sq">${S.res.map(r=>`<i style="background:${RCOL[r.r]}" title="${r.lab}"></i>`).join('')}</div>
-  <div class="leiste"><button class="knopf go" id="again">Nochmal</button><button class="knopf" id="home">Menü</button><button class="knopf" id="cp">Ergebnis kopieren</button></div>
-  <ul class="list">${S.res.map(r=>{if(surv){const sv=SV[r.si];return `<li><i style="background:${RCOL[r.r]}"></i><span>${esc(sv.q)}<small>${r.ai<0?'Keine Antwort':`${esc(sv.a[r.ai].n)} · Platz ${r.rank+1} von ${sv.a.length}`}</small></span><b>+${mw(r.p)}</b></li>`}
+  <div class="leiste"><button class="knopf${tag?'':' go'}" id="again">${tag?'Frei weiterspielen':'Nochmal'}</button><button class="knopf${tag?' go':''}" id="home">${tag?'Weitere Tagesquiz':'Menü'}</button><button class="knopf" id="cp">Ergebnis kopieren</button></div>
+  ${tag?`<p class="taginfo"><span>Neue Fragen in ${Tagesquiz.rest()}</span></p>`:''}<ul class="list">${S.res.map(r=>{if(surv){const sv=SV[r.si];return `<li><i style="background:${RCOL[r.r]}"></i><span>${esc(sv.q)}<small>${r.ai<0?'Keine Antwort':`${esc(sv.a[r.ai].n)} · Platz ${r.rank+1} von ${sv.a.length}`}</small></span><b>+${mw(r.p)}</b></li>`}
     const q=qOf(r.ref);return `<li><i style="background:${RCOL[r.r]}"></i><span>${esc(q[0])}<small>${esc(q[1][0])}</small></span><b>+${mw(r.p)}</b></li>`}).join('')}</ul></div>`;
   document.getElementById('again').onclick=()=>surv?startS(S.cat):start(S.cat);
-  document.getElementById('home').onclick=menu;fertig();document.getElementById('again').focus({preventScroll:true});
-  document.getElementById('cp').onclick=async e=>{const t=`Flutlicht · ${name}: Marktwert ${mw(sc)} (max. ${mw(max)})\n${S.res.map(r=>RE[r.r]).join('')}`;
+  document.getElementById('home').onclick=menu;fertig();document.getElementById(tag?'home':'again').focus({preventScroll:true});
+  document.getElementById('cp').onclick=async e=>{const t=`Flutlicht · ${tag?tag+' · ':''}${name}: Marktwert ${mw(sc)} (max. ${mw(max)})\n${S.res.map(r=>RE[r.r]).join('')}`;
     try{await navigator.clipboard.writeText(t);e.target.textContent='Kopiert!'}catch(x){e.target.textContent='Kopieren nicht möglich'}};
 }
 

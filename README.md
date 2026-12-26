@@ -5,7 +5,22 @@ Jede Frage ist ein Angriff: Tor, Pfosten oder gehalten. Je höher der Marktwert,
 Flutlichter gehen an.
 Es braucht kein Build-Werkzeug und keine Installation: reines HTML, CSS und JavaScript.
 
+## Tagesquiz und freies Spiel
+
+- **Tagesquiz**: Jeder der neun Modi hat jeden Tag fünf neue Fragen, für alle Spieler dieselben. Jeder Modus
+  ist nur einmal am Tag spielbar, der Tag wechselt um Mitternacht deutscher Zeit. Wer die Seite
+  mittendrin verlässt, macht bei derselben Frage weiter, die Uhr läuft aber durch.
+- **Freies Spiel**: zufällige Fragen, so oft man will. Die Fragen des heutigen Tagesquiz fehlen dort.
+
+Die Auswahl wird im Browser aus dem Datum berechnet (`js/tagesquiz.js`), einen Server braucht es nicht.
+Jeder Modus nimmt die Fragen, die am längsten nicht dran waren, und keine Frage kommt am selben Tag in zwei
+Modi vor. Wer die Fragen-Dateien ändert, ändert damit auch die Auswahl der Tagesquiz. Der Spielstand liegt nur
+in `localStorage`, in einem anderen Browser kann man also erneut spielen.
+
 ## Spielarten
+
+Derzeit gibt es 192 Wissensfragen und 56 Umfrage-Fragen mit zusammen über 1.200 Antworten. Die Angaben zur
+Zahl der Fragen gelten für das freie Spiel, im Tagesquiz sind es immer fünf.
 
 - **Selbst antworten**, die Umfrage-Modi (freie Antwort, 5 Fragen, 30 Sekunden pro Frage)
   - *Häufigste*: Je öfter eine Antwort gegeben wird, desto höher der Marktwert.
@@ -23,13 +38,14 @@ index.html            Seitengerüst: Stadion, Anzeigetafel, Spielfläche, Skript
 css/style.css         Farben, Schriften, Anzeigetafel, Menü, Vitrine, Ergebnisbildschirm
 js/fragen-quiz.js     Fragen des Wissensquiz (Konstante Q)
 js/fragen-umfrage.js  Fragen der Umfrage-Modi (Konstante SV)
+js/tagesquiz.js       Tagesauswahl, Spielstand des Tages und Serie (Konstante Tagesquiz)
 js/spiel.js           Spiellogik: Antworterkennung, Wertung, Menü, Bildschirme, Tastatur
 js/ton.js             8-Bit-Töne (Konstante Ton), anfangs ausgeschaltet
 js/stadion.js         Das animierte Pixel-Stadion über die ganze Seite (Konstante Stadion)
 ```
 
 Die Skripte werden in dieser Reihenfolge geladen: zuerst die beiden Fragen-Dateien,
-dann `ton.js` und `stadion.js`, zuletzt `spiel.js`, das alle anderen benutzt.
+dann `tagesquiz.js`, `ton.js` und `stadion.js`, zuletzt `spiel.js`, das alle anderen benutzt.
 
 ## Starten
 
@@ -80,6 +96,8 @@ Jede Antwort hat das Format `Name|Bekanntheit|Jahr|Alias;Alias`:
   allen Antworten erscheint die Frage nur in *Häufigste* und *Seltenste*.
 - **Aliase** sind weitere Schreibweisen. Groß- und Kleinschreibung, Akzente und Umlaute
   (ä = ae) werden ignoriert, und kleine Tippfehler toleriert das Spiel.
+
+Mit `x:['rb leipzig']` lassen sich Eingaben ausdrücklich ablehnen, die einer gültigen Antwort zu ähnlich sind.
 
 Nur Antworten aus der Liste werden akzeptiert. Fehlt eine richtige Antwort, lehnt das
 Spiel sie ab.
