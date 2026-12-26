@@ -7,7 +7,7 @@ Es braucht kein Build-Werkzeug und keine Installation: reines HTML, CSS und Java
 
 ## Tagesquiz und freies Spiel
 
-- **Tagesquiz**: Jeder der neun Modi hat jeden Tag fünf neue Fragen, für alle Spieler dieselben. Jeder Modus
+- **Tagesquiz**: Die vier Umfrage-Modi haben jeden Tag fünf neue Fragen, für alle Spieler dieselben. Jeder Modus
   ist nur einmal am Tag spielbar, der Tag wechselt um Mitternacht deutscher Zeit. Wer die Seite
   mittendrin verlässt, macht bei derselben Frage weiter, die Uhr läuft aber durch.
 - **Freies Spiel**: zufällige Fragen, so oft man will. Die Fragen des heutigen Tagesquiz fehlen dort.
@@ -19,13 +19,15 @@ in `localStorage`, in einem anderen Browser kann man also erneut spielen.
 
 ## Spielarten
 
-Derzeit gibt es 192 Wissensfragen und 56 Umfrage-Fragen mit zusammen über 1.200 Antworten. Die Angaben zur
-Zahl der Fragen gelten für das freie Spiel, im Tagesquiz sind es immer fünf.
+Derzeit gibt es 192 Wissensfragen, 119 Spieler im Karrierepfad und 56 Umfrage-Fragen mit zusammen über
+1.200 Antworten. Die Angaben zur Zahl der Fragen gelten für das freie Spiel, im Tagesquiz sind es immer fünf.
 
 - **Selbst antworten**, die Umfrage-Modi (freie Antwort, 5 Fragen, 30 Sekunden pro Frage)
   - *Häufigste*: Je öfter eine Antwort gegeben wird, desto höher der Marktwert.
   - *Seltenste*: Die seltenste gültige Antwort gewinnt.
   - *Älteste* / *Neueste*: Die früheste bzw. jüngste Jahreszahl gewinnt.
+- **Spieler erraten**, der *Karrierepfad* (5 Spieler, 45 Sekunden pro Spieler): Die Vereine eines Spielers erscheinen
+  nach und nach. Wer ihn früher erkennt, bekommt mehr. Zwei leichte, zwei mittlere, ein schwerer Spieler.
 - **Aus vier wählen**, das Wissensquiz (Multiple Choice, 7 Fragen, 20 Sekunden pro Frage) in den Kategorien
   Bundesliga, WM & EM, Legenden, Europa und Zufallsmix.
 
@@ -38,13 +40,14 @@ index.html            Seitengerüst: Stadion, Anzeigetafel, Spielfläche, Skript
 css/style.css         Farben, Schriften, Anzeigetafel, Menü, Vitrine, Ergebnisbildschirm
 js/fragen-quiz.js     Fragen des Wissensquiz (Konstante Q)
 js/fragen-umfrage.js  Fragen der Umfrage-Modi (Konstante SV)
+js/fragen-karriere.js Spieler und Stationen für den Karrierepfad (Konstante KP)
 js/tagesquiz.js       Tagesauswahl, Spielstand des Tages und Serie (Konstante Tagesquiz)
 js/spiel.js           Spiellogik: Antworterkennung, Wertung, Menü, Bildschirme, Tastatur
 js/ton.js             8-Bit-Töne (Konstante Ton), anfangs ausgeschaltet
 js/stadion.js         Das animierte Pixel-Stadion über die ganze Seite (Konstante Stadion)
 ```
 
-Die Skripte werden in dieser Reihenfolge geladen: zuerst die beiden Fragen-Dateien,
+Die Skripte werden in dieser Reihenfolge geladen: zuerst die drei Fragen-Dateien,
 dann `tagesquiz.js`, `ton.js` und `stadion.js`, zuletzt `spiel.js`, das alle anderen benutzt.
 
 ## Starten
@@ -101,6 +104,16 @@ Mit `x:['rb leipzig']` lassen sich Eingaben ausdrücklich ablehnen, die einer g�
 
 Nur Antworten aus der Liste werden akzeptiert. Fehlt eine richtige Antwort, lehnt das
 Spiel sie ab.
+
+### Karrierepfad (`js/fragen-karriere.js`)
+
+```js
+{n:"Toni Kroos",l:1,s:["2007–2014|FC Bayern München","2009–2010|Bayer 04 Leverkusen","2014–2024|Real Madrid"]},
+```
+
+`l` ist die Schwierigkeit (1 leicht bis 3 schwer), `al` optional weitere Schreibweisen, mit `;` getrennt. Der Nachname
+zählt immer. Die Stationen stammen aus der deutschsprachigen Wikipedia (Stand Dezember 2026), Reserveteams fehlen.
+Bei Spielern, die noch aktiv sind, muss man neue Wechsel von Hand nachtragen.
 
 ## Häufigkeiten
 

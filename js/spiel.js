@@ -8,6 +8,8 @@ const match=(sv,txt)=>{const s=nz(txt);if(!s||sv.x?.some(n=>nz(n)==s))return -1;
   sv.a.forEach((a,i)=>a.k.forEach(k=>{const d=k==s?0:lev(k,s);if(d<bd){bd=d;bi=i}}));
   return bd<=(s.length>=8?2:s.length>=5?1:0)?bi:-1};
 
+KP.forEach(k=>k.a=[{k:[...new Set([nz(k.n),nz(k.n.split(' ').pop()),...(k.al||'').split(';').filter(Boolean).map(nz)])]}]);
+
 // ---------- Häufigkeiten ----------
 // Wie oft eine Antwort gegeben wird, ist geschätzt: die Bekanntheit (1–100) aus fragen-umfrage.js.
 const vals=(sv,m)=>sv.a.map(a=>m.key=='y'?a.y:a.w);
@@ -31,6 +33,7 @@ const CATS=[
  {id:'wm',name:'WM & EM',sub:'Turniere & Finals',ic:cup},
  {id:'leg',name:'Legenden',sub:'Die Großen von früher',ic:star},
  {id:'eu',name:'Europa',sub:'Europapokal & Ligen',ic:net}];
+const KARRIERE={id:'weg',name:'Karrierepfad',ic:bars};
 const MIX={id:'mix',name:'Zufallsmix',ic:ball};
 const RATE=[[90,'Perfekt','perfekt'],[75,'Stark','stark'],[60,'Gut','gut'],[1,'Knapp','knapp'],[0,'Daneben','daneben']];
 const RATE2=[[100,'Perfekt','perfekt'],[75,'Exzellent','stark'],[50,'Stark','gut'],[25,'Okay','knapp'],[1,'Schwach','schwach'],[0,'Daneben','daneben']];
@@ -42,25 +45,25 @@ const icon=(r,c='currentColor',k='ic')=>`<svg class="${k}" viewBox="0 0 8 8" ari
 const shuf=a=>{a=a.slice();for(let i=a.length-1;i>0;i--){const j=Math.random()*(i+1)|0;[a[i],a[j]]=[a[j],a[i]]}return a};
 const store={get(){try{return JSON.parse(localStorage.getItem('flutlicht-best'))||{}}catch(e){return{}}},set(v){try{localStorage.setItem('flutlicht-best',JSON.stringify(v))}catch(e){}}};
 const modeOf=id=>MODES.find(m=>m.id==id);
-const catOf=id=>modeOf(id)||CATS.find(c=>c.id==id)||MIX;
+const catOf=id=>modeOf(id)||CATS.find(c=>c.id==id)||(id=='weg'?KARRIERE:MIX);
 const qOf=ref=>{const [c,i]=ref.split(':');return Q[c][+i]};
 const mw=p=>{const e=p*250000;return e>=1e6?(e/1e6).toLocaleString('de-DE',{maximumFractionDigits:2})+' Mio. €':e>0?(e/1e3).toLocaleString('de-DE')+' Tsd. €':'0 €'};
 const total=S=>S.res.reduce((a,r)=>a+r.p,0);
-const maxOf=id=>(modeOf(id)?5:7)*100;
+const maxOf=id=>(modeOf(id)||id=='weg'?5:7)*100;
 let S={v:'menu'},raf=0,t0=0,T=20;
 
 let ansicht='tag';
-function save(){if(S.tag)Tagesquiz.sichern(S,S.pick==null&&S.v!='res'?Date.now()+T*1000-(performance.now()-t0):null);window.claude?.hot?.snapshot?.(()=>({...S,left:S.pick==null&&(S.v=='q'||S.v=='s')?Math.max(0,T-(performance.now()-t0)/1000):null}))}
+function save(){if(S.tag)Tagesquiz.sichern(S,S.pick==null&&S.v!='res'?Date.now()+T*1000-(performance.now()-t0):null);window.claude?.hot?.snapshot?.(()=>({...S,left:S.pick==null&&(S.v=='q'||S.v=='s'||S.v=='k')?Math.max(0,T-(performance.now()-t0)/1000):null}))}
 
 const tafel=document.getElementById('tafel'),wenigBewegung=matchMedia('(prefers-reduced-motion: reduce)');
 // Je höher der Marktwert, desto mehr Lampen brennen
 const hell=()=>Math.min(1,.09+total(S)/(S.ids.length*100)*1.1);
 
-function runTimer(left,onEnd){
+function runTimer(left,onEnd,jede){
   t0=performance.now()-(T-left)*1000;
   const segs=[...document.querySelectorAll('#tm i')],tm=document.getElementById('tm'),sek=document.getElementById('sek');
   const tick=()=>{const l=Math.max(0,T-(performance.now()-t0)/1000),n=Math.ceil(l/T*20);
-    segs.forEach((s,i)=>s.classList.toggle('on',i<n));tm.className='timer'+(l<T/4?' hot':'');sek.textContent=Math.ceil(l);Stadion.fortschritt(1-l/T);
+    segs.forEach((s,i)=>s.classList.toggle('on',i<n));tm.className='timer'+(l<T/4?' hot':'');sek.textContent=Math.ceil(l);Stadion.fortschritt(1-l/T);jede?.(T-l);
     if(l<=0){onEnd();return}raf=requestAnimationFrame(tick)};
   tick();
 }
@@ -96,34 +99,37 @@ const modusBild=id=>{const an='#ffe27a',aus='#4a58a8',R=(x,y,w,h,f)=>`<rect x="$
   return `<svg class="bild" viewBox="0 0 64 24" aria-hidden="true">${s}</svg>`};
 function menu(){
   cancelAnimationFrame(raf);S={v:'menu'};save();Stadion.menue();tafel.dataset.tag=Tagesquiz.heute();
-  const best=store.get(),zeiger=icon(ball,'currentColor','ball'),tag=ansicht=='tag',st=Tagesquiz.stand(),serie=Tagesquiz.serie(),alleModi=[MIX,...MODES,...CATS];
+  const best=store.get(),zeiger=icon(ball,'currentColor','ball'),tag=ansicht=='tag',st=Tagesquiz.stand(),serie=Tagesquiz.serie(),alleModi=MODES;
   const offen=alleModi.filter(c=>st.m[c.id]?.v!='res').length;
   const heuteText=c=>{const d=st.m[c.id];return !d?'':d.v=='res'?'Heute '+mw(total(d)):'Weiterspielen'};
   const wert=c=>tag?`<span class="wert">${heuteText(c)||'Noch offen'}</span>`:best[c.id]?`<span class="wert">Rekord ${mw(best[c.id])}</span>`:'';
-  const zu=c=>tag&&st.m[c.id]?.v=='res'?' erledigt':'',nQ=tag?Tagesquiz.ANZAHL:7;
+  const zu=c=>tag&&st.m[c.id]?.v=='res'?' erledigt':'';
   tafel.innerHTML='<h1>Flutlicht</h1><p class="unter">Das Fußball-Quiz</p>';
   app.innerHTML=`<div class="fenster menue">
   <div class="reiter" role="group" aria-label="Spielart"><button data-ansicht="tag" aria-pressed="${tag}">Tagesquiz</button><button data-ansicht="frei" aria-pressed="${!tag}">Freies Spiel</button></div>
-  <p class="taginfo">${tag?`<b>${Tagesquiz.datum(st.tag)}</b><span>${offen?`${9-offen} von 9 gespielt`:'Alles gespielt!'}${serie?` · Serie: ${serie} ${serie==1?'Tag':'Tage'}`:''}</span><span>Neue Fragen in <span id="rest">${Tagesquiz.rest()}</span></span>`:'<span>Zufällige Fragen, so oft du willst</span>'}</p>
-  <button class="wahl gross sel${zu(MIX)}" data-cat="mix">${zeiger}<span>${tag?'Tagesmix':'Anpfiff'}</span><small>${tag?'':'Zufallsmix: '}${nQ} Fragen aus allen Themen${tag?`<br>${heuteText(MIX)||'Noch offen'}`:best.mix?`<br>Bestwert ${mw(best.mix)}`:''}</small></button>
+  <p class="taginfo">${tag?`<b>${Tagesquiz.datum(st.tag)}</b><span>${offen?`${4-offen} von 4 gespielt`:'Alles gespielt!'}${serie?` · Serie: ${serie} ${serie==1?'Tag':'Tage'}`:''}</span><span>Neue Fragen in <span id="rest">${Tagesquiz.rest()}</span></span>`:'<span>Zufällige Fragen, so oft du willst</span>'}</p>
+  ${tag?'':`<button class="wahl gross sel" data-cat="mix">${zeiger}<span>Anpfiff</span><small>Zufallsmix: 7 Fragen aus allen Themen${best.mix?`<br>Bestwert ${mw(best.mix)}`:''}</small></button>
+  <h2 class="gruppe"><span class="feld" aria-hidden="true"><i></i></span>Spieler erraten<small>5 Spieler, je 45 Sekunden</small></h2>
+  <div class="kacheln eine"><button class="wahl kachel" data-cat="weg">${zeiger}<span class="name">Karrierepfad</span><small>Welcher Spieler hatte diese Stationen?</small><span class="bsp pfad-bsp"><span>1. FC Köln</span><span>FC Bayern</span><span>FC Arsenal</span><b>Wer?</b></span>${wert(KARRIERE)}</button></div>`}
   <h2 class="gruppe"><span class="feld" aria-hidden="true"><i></i></span>Selbst antworten<small>5 Fragen, je 30 Sekunden</small></h2>
-  <div class="kacheln">${MODES.map(m=>`<button class="wahl kachel${zu(m)}" data-mode="${m.id}">${zeiger}${modusBild(m.id)}<span class="name">${m.name}</span><small>${m.sub}</small><span class="bsp">${m.bsp[0]}<b>${m.bsp[1]}</b></span>${wert(m)}</button>`).join('')}</div>
-  <h2 class="gruppe"><span class="vier" aria-hidden="true"><i></i><i></i><i></i><i></i></span>Aus vier wählen<small>${nQ} Fragen, je 20 Sekunden</small></h2>
-  <div class="kacheln">${CATS.map(c=>`<button class="wahl kachel thema${zu(c)}" data-cat="${c.id}">${zeiger}${icon(c.ic,'#ffe27a','gross-ic')}<span class="name">${c.name}</span><small>${c.sub}</small>${wert(c)}</button>`).join('')}</div></div>
+  <div class="kacheln">${MODES.map(m=>`<button class="wahl kachel${zu(m)}${tag&&m==MODES[0]?' sel':''}" data-mode="${m.id}">${zeiger}${modusBild(m.id)}<span class="name">${m.name}</span><small>${m.sub}</small><span class="bsp">${m.bsp[0]}<b>${m.bsp[1]}</b></span>${wert(m)}</button>`).join('')}</div>
+  ${tag?'':`<h2 class="gruppe"><span class="vier" aria-hidden="true"><i></i><i></i><i></i><i></i></span>Aus vier wählen<small>7 Fragen, je 20 Sekunden</small></h2>
+  <div class="kacheln">${CATS.map(c=>`<button class="wahl kachel thema" data-cat="${c.id}">${zeiger}${icon(c.ic,'#ffe27a','gross-ic')}<span class="name">${c.name}</span><small>${c.sub}</small>${wert(c)}</button>`).join('')}</div>`}</div>
   <div class="leiste"><button class="knopf" id="howb" aria-expanded="false" aria-controls="how">So geht's</button><button class="knopf" id="vitb" aria-expanded="false" aria-controls="vit">Vitrine</button><button class="knopf" data-ton></button></div>
   <div class="fenster text" id="how" hidden><h2>So geht's</h2><ul>
   <li><b>Der Angriff:</b> Jede Frage ist ein Angriff. Triffst du, steigt dein Marktwert und im Stadion gehen mehr Lampen an.</li>
-  <li><b>Tagesquiz:</b> Jeder Modus hat jeden Tag fünf neue Fragen, für alle dieselben. Du kannst jeden Modus nur einmal am Tag spielen, und die Uhr läuft auch weiter, wenn du die Seite verlässt. Um Mitternacht deutscher Zeit gibt es neue Fragen.</li>
+  <li><b>Tagesquiz:</b> Häufigste, Seltenste, Älteste und Neueste haben jeden Tag fünf neue Fragen, für alle dieselben. Du kannst jeden Modus nur einmal am Tag spielen, und die Uhr läuft auch weiter, wenn du die Seite verlässt. Um Mitternacht deutscher Zeit gibt es neue Fragen.</li>
   <li><b>Freies Spiel:</b> Zufällige Fragen, so oft du willst. Die Fragen aus dem heutigen Tagesquiz kommen dort nicht vor.</li>
   <li><b>Selbst antworten:</b> Tippe eine gültige Antwort ein, dafür hast du 30 Sekunden. Ungültige Antworten werden abgelehnt, du darfst es nochmal versuchen, solange die Zeit läuft. Kleine Tippfehler sind okay.</li>
   <li><b>Häufigste / Seltenste:</b> Marktwert danach, wie oft Fußballfans eine Antwort geben würden (unsere Schätzung). Die häufigste bzw. seltenste Antwort steigert deinen Marktwert um 25 Mio. €.</li>
   <li><b>Älteste / Neueste:</b> Marktwert nach Platz in der Zeitleiste, die Frage sagt, welches Jahr zählt.</li>
+  <li><b>Karrierepfad:</b> Errate den Spieler an seinen Vereinen. Die Stationen erscheinen nach und nach. Je früher du ihn erkennst, desto mehr steigt dein Marktwert. Falsche Tipps kosten nur Zeit, der Nachname reicht.</li>
   <li><b>Aus vier wählen:</b> 20 Sekunden pro Frage. Richtig bringt 10 Mio. € plus bis zu 15 Mio. € Tempo-Bonus.</li>
   <li><b>Tastatur:</b> Pfeiltasten wählen, Enter bestätigt. Bei vier Antworten gehen auch die Tasten 1 bis 4.</li></ul></div>
   <div class="fenster text" id="vit" hidden><h2>Deine Vitrine</h2>Für jeden Modus steht hier ein Pokal: Blau ab 35 %, Silber ab 65 % und Gold ab 85 % des höchsten Marktwerts.
-  <div class="regal">${[MIX,...MODES,...CATS].map(c=>{const p=best[c.id]||0,f=p/maxOf(c.id);return `<div class="fach${p?' hat':''}">${pokal(f)}<span>${c.name}<b>${p?mw(p):'Noch offen'}</b>${stufe(f)?`<i class="vh">Pokal in ${stufe(f)}</i>`:''}</span></div>`}).join('')}</div></div>`;
+  <div class="regal">${[MIX,KARRIERE,...MODES,...CATS].map(c=>{const p=best[c.id]||0,f=p/maxOf(c.id);return `<div class="fach${p?' hat':''}">${pokal(f)}<span>${c.name}<b>${p?mw(p):'Noch offen'}</b>${stufe(f)?`<i class="vh">Pokal in ${stufe(f)}</i>`:''}</span></div>`}).join('')}</div></div>`;
   const alle=[...app.querySelectorAll('.wahl')],zeig=b=>alle.forEach(x=>x.classList.toggle('sel',x==b));
-  alle.forEach(b=>{b.onfocus=()=>zeig(b);b.onmouseenter=()=>zeig(b);b.onclick=()=>{const id=b.dataset.mode||b.dataset.cat;ansicht=='tag'?startTag(id):b.dataset.mode?startS(id):start(id)}});
+  alle.forEach(b=>{b.onfocus=()=>zeig(b);b.onmouseenter=()=>zeig(b);b.onclick=()=>{const id=b.dataset.mode||b.dataset.cat;ansicht=='tag'?startTag(id):b.dataset.mode?startS(id):id=='weg'?startK():start(id)}});
   app.querySelectorAll('[data-ansicht]').forEach(b=>b.onclick=()=>{ansicht=b.dataset.ansicht;menu();app.querySelector(`[data-ansicht="${ansicht}"]`).focus({preventScroll:true})});
   [['howb','how'],['vitb','vit']].forEach(([k,z],n,l)=>document.getElementById(k).onclick=()=>{l.forEach(([k2,z2])=>{const e=document.getElementById(z2);e.hidden=z2!=z||!e.hidden;document.getElementById(k2).setAttribute('aria-expanded',!e.hidden)});
     const e=document.getElementById(z);if(!e.hidden)e.scrollIntoView({block:'nearest',behavior:wenigBewegung.matches?'auto':'smooth'})});
@@ -134,12 +140,10 @@ function menu(){
 function startTag(id){
   const d=Tagesquiz.spiel(id);
   if(d){const{bis,...s}=d;S=s;if(S.v=='res')return result();
-    const left=bis?Math.max(0,(bis-Date.now())/1000):0;return S.v=='s'?askS(Math.min(30,left)):ask(Math.min(20,left))}
+    const left=bis?Math.max(0,(bis-Date.now())/1000):0;return askS(Math.min(30,left))}
   const tag=Tagesquiz.heute(),ids=Tagesquiz.plan(tag)[id];
-  S={v:modeOf(id)?'s':'q',cat:id,tag,ids,i:0,res:[],pick:null,draft:''};
-  Ton.pfiff();
-  if(S.v=='s')return askS(30);
-  S.ord=ids.map(r=>Tagesquiz.reihenfolge(tag,r));ask(20);
+  S={v:'s',cat:id,tag,ids,i:0,res:[],pick:null,draft:''};
+  Ton.pfiff();askS(30);
 }
 // Im freien Spiel bleiben die Fragen des heutigen Tagesquiz außen vor
 const heutige=()=>new Set(Object.values(Tagesquiz.plan(Tagesquiz.heute())).flat());
@@ -200,9 +204,60 @@ function revealS(){
   const nx=document.getElementById('nx');nx.onclick=next;nx.focus({preventScroll:true});nx.scrollIntoView({block:'nearest'});
 }
 
+// ---------- Karrierepfad ----------
+// Zwei leichte, zwei mittlere und ein schwerer Spieler, in dieser Reihenfolge
+function startK(){
+  const aus=(l,n)=>shuf(KP.map((_,i)=>i).filter(i=>KP[i].l==l)).slice(0,n);
+  S={v:'k',cat:'weg',ids:[...aus(1,2),...aus(2,2),...aus(3,1)],i:0,res:[],pick:null,draft:''};
+  Ton.pfiff();askK(45);
+}
+// Die erste Station ist sofort zu sehen, die letzte nach 60 % der Zeit
+const sichtbar=(n,sek)=>n<2?n:Math.min(n,1+Math.floor(sek/(45*.6/(n-1))));
+// Auf schmalen Bildschirmen rückt die Seite zur Frage, damit Eingabe und Stationen zusammen zu sehen sind
+const schmal=matchMedia('(max-width:640px)');
+function askK(left){
+  cancelAnimationFrame(raf);T=45;nachOben();
+  const k=KP[S.ids[S.i]];
+  tafelSpiel();Stadion.frage(hell());
+  app.innerHTML=`<div class="q kq"><div><small>${icon(KARRIERE.ic)}Karrierepfad<span id="ks" aria-hidden="true"></span></small>Welcher Spieler ist das?</div></div>
+  <div><form class="guess" id="f"><input id="g" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="Name des Spielers …" aria-label="Name des Spielers" maxlength="60"><button class="knopf go">Schuss</button></form>
+  <p class="msg" id="msg" role="status"></p><div id="fb"></div></div>
+  <ol class="fenster pfad" aria-label="Stationen" aria-live="polite">${k.s.map(x=>{const[j,v]=x.split('|');return `<li class="zu"><span class="jahr">${j.endsWith('–')?'seit '+j.slice(0,-1):j}</span><span class="verein" data-v="${esc(v)}">? ? ?</span></li>`}).join('')}</ol>
+  <div class="leiste"><button class="knopf" id="auf">Auflösen</button><button class="knopf" data-menue>Menü</button><button class="knopf" data-ton></button></div>`;
+  fertig();
+  const g=document.getElementById('g');g.value=S.draft||'';g.oninput=()=>{S.draft=g.value;save()};
+  document.getElementById('auf').onclick=()=>pickK(false);
+  document.getElementById('f').onsubmit=e=>{e.preventDefault();if(S.pick!=null)return;
+    if(match(k,g.value)>=0)return pickK(true);
+    document.getElementById('msg').textContent=g.value.trim()?`„${g.value.trim()}“ ist es nicht. Rate weiter!`:'Tippe zuerst einen Namen ein.';g.classList.remove('shake');void g.offsetWidth;g.classList.add('shake');g.select()};
+  if(S.pick!=null){revealK();return}
+  g.focus({preventScroll:true});
+  if(schmal.matches)scrollTo(0,app.getBoundingClientRect().top+scrollY-8);
+  const ks=document.getElementById('ks');
+  runTimer(left,()=>pickK(false,true),sek=>{aufdecken(sichtbar(k.s.length,sek));ks.textContent=`noch ${Math.ceil(T-sek)} s`});save();
+}
+function aufdecken(n){app.querySelectorAll('.pfad li.zu').forEach(li=>{if([...li.parentNode.children].indexOf(li)>=n)return;li.classList.remove('zu');const v=li.lastElementChild;v.textContent=v.dataset.v})}
+function pickK(ok,zeit){
+  if(S.pick!=null||S.v!='k')return;
+  cancelAnimationFrame(raf);
+  const left=Math.max(0,T-(performance.now()-t0)/1000),p=ok?Math.min(100,40+Math.round(60*left/T)):0;
+  const r=RATE.find(x=>ok?p>=x[0]&&x[0]>0:x[0]==0);
+  S.pick=ok?1:0;S.res.push({p,r:r[2],lab:r[1],ok,ki:S.ids[S.i],to:!!zeit});
+  revealK();save();
+}
+function revealK(){
+  const k=KP[S.ids[S.i]],r=S.res[S.i];
+  document.getElementById('g').disabled=true;document.getElementById('f').hidden=true;document.getElementById('msg').textContent='';document.getElementById('auf').hidden=true;document.getElementById('ks').textContent='';
+  if(schmal.matches)nachOben();
+  aufdecken(99);schuss(r.ok?'tor':r.to?'aus':'halten',r.p);
+  document.getElementById('fb').innerHTML=`<div class="fenster fb"><div class="rate r-${r.r}">${r.lab}<small>+${mw(r.p)}</small></div><p>${r.to?'Zeit abgelaufen! ':''}${r.ok?'Richtig, das ist':'Gesucht war'} <b>${esc(k.n)}</b>.</p></div>
+  <button class="knopf go next" id="nx">${S.i==S.ids.length-1?'Zum Ergebnis':'Weiter'}</button>`;
+  const nx=document.getElementById('nx');nx.onclick=next;nx.focus({preventScroll:true});nx.scrollIntoView({block:'nearest'});
+}
+
 // ---------- Wissensquiz ----------
 function start(cat){
-  const h=heutige(),pool=(cat=='mix'?Object.keys(Q).flatMap(k=>Q[k].map((_,i)=>k+':'+i)):Q[cat].map((_,i)=>cat+':'+i)).filter(r=>!h.has(r));
+  const pool=cat=='mix'?Object.keys(Q).flatMap(k=>Q[k].map((_,i)=>k+':'+i)):Q[cat].map((_,i)=>cat+':'+i);
   const ids=shuf(pool).slice(0,7);
   S={v:'q',cat,ids,ord:ids.map(()=>shuf([0,1,2,3])),i:0,res:[],pick:null};
   Ton.pfiff();ask(20);
@@ -239,7 +294,7 @@ function reveal(){
 }
 
 function next(){
-  if(S.i<S.ids.length-1){S.i++;S.pick=null;S.draft='';S.v=='s'?askS(30):ask(20)}else result()}
+  if(S.i<S.ids.length-1){S.i++;S.pick=null;S.draft='';S.v=='s'?askS(30):S.v=='k'?askK(45):ask(20)}else result()}
 
 function result(){
   cancelAnimationFrame(raf);
@@ -248,15 +303,16 @@ function result(){
   const neuesEnde=!S.saved;if(!S.saved){S.rekord=rec&&sc>0;if(rec){best[S.cat]=sc;store.set(best)}}S.saved=1;save();
   const f=sc/max,name=surv?c.name+' Antwort':c.name;
   const title=f>=.85?'Weltstar – Rekordtransfer!':f>=.65?'Topklub-Kandidat':f>=.35?'Solider Bundesligaprofi':f>0?'Leihspieler – Kopf hoch!':'Ablösefrei';
-  const sub=surv?`${S.res.filter(r=>r.p==100).length}× Platz 1`:`${S.res.filter(r=>r.ok).length} von ${S.ids.length} richtig`;
+  const sub=surv?`${S.res.filter(r=>r.p==100).length}× Platz 1`:`${S.res.filter(r=>r.ok).length} von ${S.ids.length} ${S.cat=='weg'?'erkannt':'richtig'}`;
   if(neuesEnde)Ton.ende();nachOben();Stadion.ende(hell(),f>=.65);
   tafel.innerHTML=`<h1 class="vh">Flutlicht</h1><div class="werte"><div>Marktwert von höchstens ${mw(max)}<b>${mw(sc)}</b></div></div><div class="unten"><div class="ruf">Abpfiff</div></div>`;
   app.innerHTML=`<div class="fenster res"><h2>${title}</h2>${tag?`<p>${tag}</p>`:''}<p>${esc(name)}: ${sub}</p>${S.rekord?'<p class="rekord">Neuer Bestwert!</p>':''}
   <div class="sq">${S.res.map(r=>`<i style="background:${RCOL[r.r]}" title="${r.lab}"></i>`).join('')}</div>
   <div class="leiste"><button class="knopf${tag?'':' go'}" id="again">${tag?'Frei weiterspielen':'Nochmal'}</button><button class="knopf${tag?' go':''}" id="home">${tag?'Weitere Tagesquiz':'Menü'}</button><button class="knopf" id="cp">Ergebnis kopieren</button></div>
   ${tag?`<p class="taginfo"><span>Neue Fragen in ${Tagesquiz.rest()}</span></p>`:''}<ul class="list">${S.res.map(r=>{if(surv){const sv=SV[r.si];return `<li><i style="background:${RCOL[r.r]}"></i><span>${esc(sv.q)}<small>${r.ai<0?'Keine Antwort':`${esc(sv.a[r.ai].n)} · Platz ${r.rank+1} von ${sv.a.length}`}</small></span><b>+${mw(r.p)}</b></li>`}
+    if(r.ki!=null){const k=KP[r.ki];return `<li><i style="background:${RCOL[r.r]}"></i><span>${esc(k.n)}<small>${k.s.length} Stationen${r.ok?'':', nicht erkannt'}</small></span><b>+${mw(r.p)}</b></li>`}
     const q=qOf(r.ref);return `<li><i style="background:${RCOL[r.r]}"></i><span>${esc(q[0])}<small>${esc(q[1][0])}</small></span><b>+${mw(r.p)}</b></li>`}).join('')}</ul></div>`;
-  document.getElementById('again').onclick=()=>surv?startS(S.cat):start(S.cat);
+  document.getElementById('again').onclick=()=>surv?startS(S.cat):S.cat=='weg'?startK():start(S.cat);
   document.getElementById('home').onclick=menu;fertig();document.getElementById(tag?'home':'again').focus({preventScroll:true});
   document.getElementById('cp').onclick=async e=>{const t=`Flutlicht · ${tag?tag+' · ':''}${name}: Marktwert ${mw(sc)} (max. ${mw(max)})\n${S.res.map(r=>RE[r.r]).join('')}`;
     try{await navigator.clipboard.writeText(t);e.target.textContent='Kopiert!'}catch(x){e.target.textContent='Kopieren nicht möglich'}};
@@ -266,7 +322,7 @@ function result(){
 addEventListener('keydown',e=>{
   if(e.target.tagName=='INPUT'||e.ctrlKey||e.metaKey||e.altKey)return;
   if(S.v=='q'&&S.pick==null&&/^[1-4]$/.test(e.key))return pick(+e.key-1);
-  if((S.v=='q'||S.v=='s')&&S.pick!=null&&e.key=='Enter'&&document.activeElement==document.body)return next();
+  if((S.v=='q'||S.v=='s'||S.v=='k')&&S.pick!=null&&e.key=='Enter'&&document.activeElement==document.body)return next();
   const d={ArrowUp:[0,-1],ArrowDown:[0,1],ArrowLeft:[-1,0],ArrowRight:[1,0]}[e.key];
   if(!d||S.v=='res'&&d[1])return;
   const alle=[...app.querySelectorAll('button:not(:disabled)')].filter(b=>b.offsetParent);if(!alle.length)return;
@@ -283,6 +339,7 @@ const boot=d=>{
   try{
     if(d&&d.v=='q'&&d.ids){S=d;ask(d.left??20)}
     else if(d&&d.v=='s'&&d.ids&&SV[d.ids[0]]){S=d;askS(d.left??30)}
+    else if(d&&d.v=='k'&&d.ids&&KP[d.ids[0]]){S=d;askK(d.left??45)}
     else if(d&&d.v=='res'&&d.res){S=d;result()}
     else menu();
   }catch(e){menu()}

@@ -91,6 +91,19 @@ main{position:relative;z-index:1;width:min(760px,100%);margin:0 auto;padding:0 1
 .erledigt:not(.sel){box-shadow:0 -4px 0 var(--n3),0 4px 0 var(--n3),-4px 0 0 var(--n3),4px 0 0 var(--n3)}
 .wahl.gross.erledigt{background:var(--hell);box-shadow:none}
 
+/* Karrierepfad */
+.kq>div{flex:1}.kq #ks{margin-left:auto}
+@media(max-width:640px){.kq{min-height:0!important;font-size:23px}.pfad{font-size:20px!important}.pfad li{padding:3px 0!important}}
+.kacheln.eine{grid-template-columns:minmax(0,1fr)}
+.kachel .pfad-bsp{display:flex;flex-wrap:wrap;justify-content:center;align-items:center;gap:2px 12px}
+.pfad-bsp span+span::before{content:"›";color:var(--gelb);margin-right:12px}
+.pfad{list-style:none;padding:8px 16px 10px;font-size:22px;line-height:1.2}
+.pfad li{display:grid;grid-template-columns:18px 6.2em minmax(0,1fr);gap:10px;align-items:center;padding:5px 0;position:relative}
+.pfad li::before{content:"";width:14px;height:14px;background:var(--gelb);position:relative;z-index:1}
+.pfad li+li::after{content:"";position:absolute;left:5px;top:-50%;height:100%;width:4px;background:var(--blau)}
+.pfad .jahr{color:var(--hell)}
+.pfad .zu .verein{color:#8d9ad6}.pfad .zu::before{background:var(--blau)}
+
 /* Vitrine */
 .regal{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:16px 0;margin-top:12px}
 .fach{text-align:center;font-size:18px;line-height:1.2}
