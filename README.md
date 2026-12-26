@@ -1,15 +1,17 @@
 # Flutlicht – Fußball-Quiz
 
 Ein Fußball-Quiz im Pixel-Art-Stil, mit einem animierten Stadion bei Nacht.
+Jede Frage ist ein Angriff: Tor, Pfosten oder gehalten. Je höher der Marktwert, desto mehr
+Flutlichter gehen an.
 Es braucht kein Build-Werkzeug und keine Installation: reines HTML, CSS und JavaScript.
 
 ## Spielarten
 
-- **Umfrage-Modi** (freie Antwort, 5 Fragen, 30 Sekunden pro Frage)
+- **Selbst antworten**, die Umfrage-Modi (freie Antwort, 5 Fragen, 30 Sekunden pro Frage)
   - *Häufigste*: Je öfter eine Antwort gegeben wird, desto höher der Marktwert.
   - *Seltenste*: Die seltenste gültige Antwort gewinnt.
   - *Älteste* / *Neueste*: Die früheste bzw. jüngste Jahreszahl gewinnt.
-- **Wissensquiz** (Multiple Choice, 7 Fragen, 20 Sekunden pro Frage) in den Kategorien
+- **Aus vier wählen**, das Wissensquiz (Multiple Choice, 7 Fragen, 20 Sekunden pro Frage) in den Kategorien
   Bundesliga, WM & EM, Legenden, Europa und Zufallsmix.
 
 Gewertet wird als Transfer-Marktwert: 1 Punkt = 250.000 €, also bis zu 25 Mio. € pro Frage.
@@ -17,16 +19,17 @@ Gewertet wird als Transfer-Marktwert: 1 Punkt = 250.000 €, also bis zu 25 Mio.
 ## Aufbau
 
 ```
-index.html            Seitengerüst: Kopfbereich mit Stadion, Spielfläche, Skripte
-css/style.css         Farben, Schriften, Kacheln, Zeitleiste, Ergebnisbildschirm
+index.html            Seitengerüst: Stadion, Anzeigetafel, Spielfläche, Skripte
+css/style.css         Farben, Schriften, Anzeigetafel, Menü, Vitrine, Ergebnisbildschirm
 js/fragen-quiz.js     Fragen des Wissensquiz (Konstante Q)
 js/fragen-umfrage.js  Fragen der Umfrage-Modi (Konstante SV)
-js/spiel.js           Spiellogik: Antworterkennung, Wertung, Menü und Bildschirme
-js/stadion.js         Das animierte Pixel-Stadion (Canvas, 240 × 100 Pixel)
+js/spiel.js           Spiellogik: Antworterkennung, Wertung, Menü, Bildschirme, Tastatur
+js/ton.js             8-Bit-Töne (Konstante Ton), anfangs ausgeschaltet
+js/stadion.js         Das animierte Pixel-Stadion über die ganze Seite (Konstante Stadion)
 ```
 
 Die Skripte werden in dieser Reihenfolge geladen: zuerst die beiden Fragen-Dateien,
-dann `spiel.js`, zuletzt `stadion.js`.
+dann `ton.js` und `stadion.js`, zuletzt `spiel.js`, das alle anderen benutzt.
 
 ## Starten
 
@@ -89,5 +92,5 @@ speichert der Browser in `localStorage`.
 
 ## Schriften
 
-Die Pixelschriften *Silkscreen* und *Pixelify Sans* kommen von Google Fonts. Ohne
+Die Pixelschriften *Silkscreen*, *Jersey 15* und *Doto* kommen von Google Fonts. Ohne
 Internet nutzt die Seite Ersatzschriften und funktioniert genauso.

@@ -22,23 +22,23 @@ const gem=["...##...","..####..",".######.","########",".######.","..####..","..
 const glass=["########",".#....#.",".##..##.","..####..","..#..#..",".#.##.#.",".######.","########"];
 const bolt=["....###.","...###..","..###...",".######.","...###..","..###...",".##.....","#......."];
 const MODES=[
- {id:'pop',name:'Häufigste',sub:'Sag, was alle sagen',rule:'Die bekannteste Antwort gewinnt',key:'w',dir:-1,c:'c1',ic:bars,col:'#2a1f14'},
- {id:'rare',name:'Seltenste',sub:'Gültig, aber exotisch',rule:'Die unbekannteste gültige Antwort gewinnt',key:'w',dir:1,c:'c2',ic:gem,col:'#9fd8ea'},
- {id:'old',name:'Älteste',sub:'Je früher, desto besser',rule:'Die früheste Antwort gewinnt',key:'y',dir:1,c:'c3',ic:glass,col:'#fff1d6'},
- {id:'new',name:'Neueste',sub:'Je jünger, desto besser',rule:'Die jüngste Antwort gewinnt',key:'y',dir:-1,c:'c4',ic:bolt,col:'#f2c14e'}];
+ {id:'pop',name:'Häufigste',sub:'Sag, was die meisten sagen.',bsp:['z. B. Tor mit dem','Fuß'],rule:'Die bekannteste Antwort gewinnt',key:'w',dir:-1,ic:bars},
+ {id:'rare',name:'Seltenste',sub:'Sag, was kaum einer sagt.',bsp:['z. B. Tor mit dem','Knie'],rule:'Die unbekannteste gültige Antwort gewinnt',key:'w',dir:1,ic:gem},
+ {id:'old',name:'Älteste',sub:'Nenne etwas ganz Frühes.',bsp:['z. B. eine WM:','1930'],rule:'Die früheste Antwort gewinnt',key:'y',dir:1,ic:glass},
+ {id:'new',name:'Neueste',sub:'Nenne etwas ganz Neues.',bsp:['z. B. eine WM:','2026'],rule:'Die jüngste Antwort gewinnt',key:'y',dir:-1,ic:bolt}];
 const CATS=[
- {id:'bl',name:'Bundesliga',c:'c1',ic:ball,col:'#2a1f14'},
- {id:'wm',name:'WM & EM',c:'c2',ic:cup,col:'#f2c14e'},
- {id:'leg',name:'Legenden',c:'c3',ic:star,col:'#fff1d6'},
- {id:'eu',name:'Europa',c:'c4',ic:net,col:'#f0dcae'}];
-const MIX={id:'mix',name:'Zufallsmix'};
+ {id:'bl',name:'Bundesliga',sub:'Seit 1963',ic:ball},
+ {id:'wm',name:'WM & EM',sub:'Turniere & Finals',ic:cup},
+ {id:'leg',name:'Legenden',sub:'Die Großen von früher',ic:star},
+ {id:'eu',name:'Europa',sub:'Europapokal & Ligen',ic:net}];
+const MIX={id:'mix',name:'Zufallsmix',ic:ball};
 const RATE=[[90,'Perfekt','perfekt'],[75,'Stark','stark'],[60,'Gut','gut'],[1,'Knapp','knapp'],[0,'Daneben','daneben']];
 const RATE2=[[100,'Perfekt','perfekt'],[75,'Exzellent','stark'],[50,'Stark','gut'],[25,'Okay','knapp'],[1,'Schwach','schwach'],[0,'Daneben','daneben']];
-const RCOL={perfekt:'#f2c14e',stark:'#7cc48e',gut:'#4f9a64',knapp:'#24506a',schwach:'#7a5f45',daneben:'#c25b4d'};
-const RE={perfekt:'🟨',stark:'🟩',gut:'🟩',knapp:'🟦',schwach:'🟫',daneben:'🟥'};
+const RCOL={perfekt:'#ffe27a',stark:'#f4f7ff',gut:'#2c8a4b',knapp:'#5c74d6',schwach:'#4a5488',daneben:'#c4343a'};
+const RE={perfekt:'🟨',stark:'⬜',gut:'🟩',knapp:'🟦',schwach:'🟪',daneben:'🟥'};
 const app=document.getElementById('app');
 const esc=s=>String(s).replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
-const icon=(r,c)=>`<svg class="ic" viewBox="0 0 8 8" aria-hidden="true">${r.map((l,y)=>[...l].map((ch,x)=>ch=='#'?`<rect x="${x}" y="${y}" width="1" height="1" fill="${c}"/>`:'').join('')).join('')}</svg>`;
+const icon=(r,c='currentColor',k='ic')=>`<svg class="${k}" viewBox="0 0 8 8" aria-hidden="true">${r.map((l,y)=>[...l].map((ch,x)=>ch=='#'?`<rect x="${x}" y="${y}" width="1" height="1" fill="${c}"/>`:'').join('')).join('')}</svg>`;
 const shuf=a=>{a=a.slice();for(let i=a.length-1;i>0;i--){const j=Math.random()*(i+1)|0;[a[i],a[j]]=[a[j],a[i]]}return a};
 const store={get(){try{return JSON.parse(localStorage.getItem('flutlicht-best'))||{}}catch(e){return{}}},set(v){try{localStorage.setItem('flutlicht-best',JSON.stringify(v))}catch(e){}}};
 const modeOf=id=>MODES.find(m=>m.id==id);
@@ -51,48 +51,90 @@ let S={v:'menu'},raf=0,t0=0,T=20;
 
 function save(){window.claude?.hot?.snapshot?.(()=>({...S,left:S.pick==null&&(S.v=='q'||S.v=='s')?Math.max(0,T-(performance.now()-t0)/1000):null}))}
 
+const tafel=document.getElementById('tafel'),wenigBewegung=matchMedia('(prefers-reduced-motion: reduce)');
+// Je höher der Marktwert, desto mehr Lampen brennen
+const hell=()=>Math.min(1,.09+total(S)/(S.ids.length*100)*1.1);
+
 function runTimer(left,onEnd){
   t0=performance.now()-(T-left)*1000;
-  const segs=[...document.querySelectorAll('#tm i')],tm=document.getElementById('tm');
+  const segs=[...document.querySelectorAll('#tm i')],tm=document.getElementById('tm'),sek=document.getElementById('sek');
   const tick=()=>{const l=Math.max(0,T-(performance.now()-t0)/1000),n=Math.ceil(l/T*20);
-    segs.forEach((s,i)=>s.classList.toggle('on',i<n));tm.className='timer'+(l<T/4?' hot':l<T/2?' warn':'');
+    segs.forEach((s,i)=>s.classList.toggle('on',i<n));tm.className='timer'+(l<T/4?' hot':'');sek.textContent=Math.ceil(l);Stadion.fortschritt(1-l/T);
     if(l<=0){onEnd();return}raf=requestAnimationFrame(tick)};
   tick();
 }
+function tafelSpiel(){
+  tafel.innerHTML=`<h1 class="vh">Flutlicht</h1><div class="werte"><div>Marktwert<b id="sc">${mw(total(S))}</b></div><div>Frage<b>${S.i+1}/${S.ids.length}</b></div><div>Zeit<b id="sek">${T}</b></div></div>
+  <div class="unten" id="unten"><div class="timer" id="tm" aria-hidden="true">${'<i></i>'.repeat(20)}</div></div>`;
+}
+function tafelRuf(art,p){
+  const text={tor:'Tor!',pfosten:'Pfosten!',halten:'Gehalten!',aus:'Zeit ist um!'}[art];
+  document.getElementById('unten').innerHTML=`<div class="ruf${art=='tor'||art=='pfosten'?'':' schlecht'}">${text}</div>`;
+  const sc=document.getElementById('sc'),bis=total(S),von=bis-p,a=performance.now();
+  if(!p||wenigBewegung.matches){sc.textContent=mw(bis);return}
+  const z=()=>{if(!sc.isConnected)return;const u=Math.min(1,Math.max(0,(performance.now()-a-400)/700));sc.textContent=mw(u<1?Math.round((von+(bis-von)*u)/2)*2:bis);if(u<1)requestAnimationFrame(z)};z();
+}
+function schuss(art,p){Stadion.schuss(art=='aus'?'halten':art,hell());tafelRuf(art,p);Ton[art=='aus'?'halten':art]()}
+const fuss=()=>`<div class="leiste"><button class="knopf" data-menue>Menü</button><button class="knopf" data-ton></button></div>`;
+function fertig(){
+  app.querySelectorAll('[data-menue]').forEach(b=>b.onclick=menu);
+  app.querySelectorAll('[data-ton]').forEach(b=>{const l=()=>b.textContent='Ton: '+(Ton.an?'an':'aus');l();b.onclick=()=>{Ton.schalte();l()}});
+  Stadion.layout();
+}
 
+// ---------- Menü ----------
+const pokal=(f)=>{const c=f>=.85?['#ffe27a','#fffdf0']:f>=.65?['#f4f7ff','#8fa4ee']:f>=.35?['#5c74d6','#b4c0f2']:null;
+  return `<svg viewBox="0 0 12 12" aria-hidden="true">${c?`<path fill="${c[0]}" d="M3 0h6v1h3v3h-1v1h-2v1h-1v1h-1v2h1v1h1v2H3v-2h1V9h1V7H4V6H3V5H1V4H0V1h3zM1 2v2h2V2zM9 2v2h2V2z"/><path fill="${c[1]}" d="M4 1h1v4H4z"/>`:'<path fill="#2a3576" d="M3 0h6v1h3v3h-1v1h-2v1h-1v1h-1v2h1v1h1v2H3v-2h1V9h1V7H4V6H3V5H1V4H0V1h3zM1 2v2h2V2zM9 2v2h2V2z"/>'}</svg>`};
+const stufe=f=>f>=.85?'Gold':f>=.65?'Silber':f>=.35?'Blau':'';
+// Kleine Bilder, die den Modus zeigen: viele oder ein einzelner Fan, Ball am Anfang oder Ende der Zeitleiste
+const modusBild=id=>{const an='#ffe27a',aus='#4a58a8',R=(x,y,w,h,f)=>`<rect x="${x}" y="${y}" width="${w}" height="${h}" fill="${f}"/>`;let s='';
+  if(id=='pop'||id=='rare'){for(let i=0;i<16;i++){const x=2+i%8*8,y=1+(i/8|0)*12,ja=id=='pop'?![0,7,11].includes(i):i==10,f=ja?an:aus;s+=`<g${ja?` class="an" style="animation-delay:${i%4*.12}s"`:''}>${R(x+1,y,3,3,f)+R(x,y+4,5,5,f)}</g>`}}
+  else{const alt=id=='old';s=R(2,17,60,2,aus);for(let i=0;i<6;i++)s+=R(2+i*11.6|0,14,2,8,aus);
+    const x=alt?2:60;s+=R(x,2,2,20,'#f4f7ff')+(alt?R(4,2,9,3,an)+R(4,5,6,3,an):R(51,2,9,3,an)+R(54,5,6,3,an));
+    s+=`<g class="${alt?'rollalt':'rollneu'}">${R(alt?8:50,11,6,4,'#f4f7ff')+R(alt?9:51,10,4,6,'#f4f7ff')+R(alt?10:52,12,2,2,'#0c1133')}</g>`}
+  return `<svg class="bild" viewBox="0 0 64 24" aria-hidden="true">${s}</svg>`};
 function menu(){
-  cancelAnimationFrame(raf);S={v:'menu'};save();
-  const best=store.get();
-  app.innerHTML=`<h3 class="sec">Umfrage-Modi <small>Freie Antwort · 5 Fragen · 30 Sekunden</small></h3>
-  <div class="tiles">${MODES.map(m=>`<button class="tile ${m.c}" data-mode="${m.id}">${icon(m.ic,m.col)}<h2>${m.name}</h2><span>${m.sub}</span><small>Best ${mw(best[m.id]||0)}</small></button>`).join('')}</div>
-  <h3 class="sec">Wissensquiz <small>Multiple Choice · 7 Fragen · 20 Sekunden</small></h3>
-  <div class="tiles sm">${CATS.map(c=>`<button class="tile ${c.c}" data-cat="${c.id}">${icon(c.ic,c.col)}<h2>${c.name}</h2><small>Best ${mw(best[c.id]||0)}</small></button>`).join('')}</div>
-  <div class="pills"><button class="pill go" data-cat="mix">${icon(ball,'#2a1f14')} Zufallsmix</button><button class="pill" id="howb">So geht's</button></div>
-  <div class="how" id="how" hidden><ul>
-  <li><b>Umfrage-Modi:</b> Tippe eine gültige Antwort ein. Ungültige Antworten werden abgelehnt, du darfst es nochmal versuchen, solange die Zeit läuft. Kleine Tippfehler sind okay.</li>
+  cancelAnimationFrame(raf);S={v:'menu'};save();Stadion.menue();
+  const best=store.get(),zeiger=icon(ball,'currentColor','ball'),wert=c=>best[c.id]?`<span class="wert">Rekord ${mw(best[c.id])}</span>`:'';
+  tafel.innerHTML='<h1>Flutlicht</h1><p class="unter">Das Fußball-Quiz</p>';
+  app.innerHTML=`<div class="fenster menue">
+  <button class="wahl gross sel" data-cat="mix">${zeiger}<span>Anpfiff</span><small>Zufallsmix: 7 Fragen aus allen Themen${best.mix?`<br>Bestwert ${mw(best.mix)}`:''}</small></button>
+  <h2 class="gruppe"><span class="feld" aria-hidden="true"><i></i></span>Selbst antworten<small>5 Fragen, je 30 Sekunden</small></h2>
+  <div class="kacheln">${MODES.map(m=>`<button class="wahl kachel" data-mode="${m.id}">${zeiger}${modusBild(m.id)}<span class="name">${m.name}</span><small>${m.sub}</small><span class="bsp">${m.bsp[0]}<b>${m.bsp[1]}</b></span>${wert(m)}</button>`).join('')}</div>
+  <h2 class="gruppe"><span class="vier" aria-hidden="true"><i></i><i></i><i></i><i></i></span>Aus vier wählen<small>7 Fragen, je 20 Sekunden</small></h2>
+  <div class="kacheln">${CATS.map(c=>`<button class="wahl kachel thema" data-cat="${c.id}">${zeiger}${icon(c.ic,'#ffe27a','gross-ic')}<span class="name">${c.name}</span><small>${c.sub}</small>${wert(c)}</button>`).join('')}</div></div>
+  <div class="leiste"><button class="knopf" id="howb" aria-expanded="false" aria-controls="how">So geht's</button><button class="knopf" id="vitb" aria-expanded="false" aria-controls="vit">Vitrine</button><button class="knopf" data-ton></button></div>
+  <div class="fenster text" id="how" hidden><h2>So geht's</h2><ul>
+  <li><b>Der Angriff:</b> Jede Frage ist ein Angriff. Triffst du, steigt dein Marktwert und im Stadion gehen mehr Lampen an.</li>
+  <li><b>Selbst antworten:</b> Tippe eine gültige Antwort ein, dafür hast du 30 Sekunden. Ungültige Antworten werden abgelehnt, du darfst es nochmal versuchen, solange die Zeit läuft. Kleine Tippfehler sind okay.</li>
   <li><b>Häufigste / Seltenste:</b> Marktwert danach, wie oft Fußballfans eine Antwort geben würden (unsere Schätzung). Die häufigste bzw. seltenste Antwort steigert deinen Marktwert um 25 Mio. €.</li>
   <li><b>Älteste / Neueste:</b> Marktwert nach Platz in der Zeitleiste, die Frage sagt, welches Jahr zählt.</li>
-  <li><b>Wissensquiz:</b> Richtig bringt 10 Mio. € plus bis zu 15 Mio. € Tempo-Bonus. Tasten 1–4 gehen auch.</li></ul></div>
-  <div class="best"><h3 class="px">Deine Bestwerte</h3>${[...MODES,...CATS,MIX].map((c,i)=>`<div class="row"><span>${c.name}${modeOf(c.id)?' Antwort':''}</span><div class="track"><i style="width:${(best[c.id]||0)/maxOf(c.id)*100}%;background:${c.id=='mix'?'#f2c14e':`var(--${['cream','teal','brick','plum'][i%4]})`}"></i></div><b>${mw(best[c.id]||0)}</b></div>`).join('')}</div>`;
-  app.querySelectorAll('[data-cat]').forEach(b=>b.onclick=()=>start(b.dataset.cat));
-  app.querySelectorAll('[data-mode]').forEach(b=>b.onclick=()=>startS(b.dataset.mode));
-  document.getElementById('howb').onclick=()=>{const h=document.getElementById('how');h.hidden=!h.hidden};
+  <li><b>Aus vier wählen:</b> 20 Sekunden pro Frage. Richtig bringt 10 Mio. € plus bis zu 15 Mio. € Tempo-Bonus.</li>
+  <li><b>Tastatur:</b> Pfeiltasten wählen, Enter bestätigt. Bei vier Antworten gehen auch die Tasten 1 bis 4.</li></ul></div>
+  <div class="fenster text" id="vit" hidden><h2>Deine Vitrine</h2>Für jeden Modus steht hier ein Pokal: Blau ab 35 %, Silber ab 65 % und Gold ab 85 % des höchsten Marktwerts.
+  <div class="regal">${[MIX,...MODES,...CATS].map(c=>{const p=best[c.id]||0,f=p/maxOf(c.id);return `<div class="fach${p?' hat':''}">${pokal(f)}<span>${c.name}<b>${p?mw(p):'Noch offen'}</b>${stufe(f)?`<i class="vh">Pokal in ${stufe(f)}</i>`:''}</span></div>`}).join('')}</div></div>`;
+  const alle=[...app.querySelectorAll('.wahl')],zeig=b=>alle.forEach(x=>x.classList.toggle('sel',x==b));
+  alle.forEach(b=>{b.onfocus=()=>zeig(b);b.onmouseenter=()=>zeig(b);b.onclick=()=>b.dataset.mode?startS(b.dataset.mode):start(b.dataset.cat)});
+  [['howb','how'],['vitb','vit']].forEach(([k,z],n,l)=>document.getElementById(k).onclick=()=>{l.forEach(([k2,z2])=>{const e=document.getElementById(z2);e.hidden=z2!=z||!e.hidden;document.getElementById(k2).setAttribute('aria-expanded',!e.hidden)});
+    const e=document.getElementById(z);if(!e.hidden)e.scrollIntoView({block:'nearest',behavior:wenigBewegung.matches?'auto':'smooth'})});
+  fertig();
 }
 
 // ---------- Umfrage-Modi ----------
+const nachOben=()=>scrollTo(0,0);
 function startS(mode){
   const m=modeOf(mode),pool=SV.map((s,i)=>i).filter(i=>SV[i].a.every(a=>a[m.key]!=null));
   S={v:'s',cat:mode,ids:shuf(pool).slice(0,5),i:0,res:[],pick:null,draft:''};
-  askS(30);
+  Ton.pfiff();askS(30);
 }
 function askS(left){
-  cancelAnimationFrame(raf);T=30;
+  cancelAnimationFrame(raf);T=30;nachOben();
   const m=modeOf(S.cat),sv=SV[S.ids[S.i]];
-  app.innerHTML=`<div class="bar"><span class="chip">${m.name} Antwort</span><span class="chip">Frage <b>${S.i+1}</b> / ${S.ids.length}</span><span class="grow"></span><span class="chip">Marktwert <b id="sc">${mw(total(S))}</b></span></div>
-  <div class="timer" id="tm">${'<i></i>'.repeat(20)}</div>
-  <div class="q"><div><small>${m.rule}</small>${esc(sv.q)}${m.key=='y'&&sv.h?`<em>${esc(sv.h)}</em>`:''}</div></div>
-  <form class="guess" id="f"><input id="g" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="Deine Antwort …" aria-label="Deine Antwort" maxlength="60"><button class="pill go">OK</button></form>
-  <p class="msg" id="msg" role="status"></p><div id="fb"></div>`;
+  tafelSpiel();Stadion.frage(hell());
+  app.innerHTML=`<div class="q"><div><small>${modusBild(m.id)}<span>${m.name} Antwort: ${m.rule}</span></small>${esc(sv.q)}${m.key=='y'&&sv.h?`<em>${esc(sv.h)}</em>`:''}</div></div>
+  <div><form class="guess" id="f"><input id="g" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="Deine Antwort …" aria-label="Deine Antwort" maxlength="60"><button class="knopf go">Schuss</button></form>
+  <p class="msg" id="msg" role="status"></p><div id="fb"></div></div>${fuss()}`;
+  fertig();
   const g=document.getElementById('g');g.value=S.draft||'';
   g.oninput=()=>{S.draft=g.value;save()};
   document.getElementById('f').onsubmit=e=>{e.preventDefault();if(S.pick!=null)return;
@@ -117,21 +159,20 @@ function pickS(ai){
 }
 function revealS(){
   const m=modeOf(S.cat),sv=SV[S.ids[S.i]],r=S.res[S.i],g=document.getElementById('g');
-  g.disabled=true;document.querySelector('#f .pill').disabled=true;document.getElementById('msg').textContent='';
-  if(r.ai>=0)g.value=sv.a[r.ai].n;
-  document.getElementById('sc').textContent=mw(total(S));
+  g.disabled=true;document.getElementById('f').hidden=true;document.getElementById('msg').textContent='';
+  schuss(r.ai<0?'aus':r.p>=50?'tor':'pfosten',r.p);
   const vs=vals(sv,m),sorted=sv.a.map((a,i)=>({...a,i,v:vs[i]})).sort((x,y)=>(x.v-y.v)*m.dir),sum=vs.reduce((s,x)=>s+x,0),vmax=Math.max(...vs);
   const rk=a=>vs.filter(x=>(x-a.v)*m.dir<0).length+1;
   const pct=v=>{const x=v/sum*100;return x<1?'<1 %':'≈'+Math.round(x)+' %'};
   const show=sorted.slice(0,5);const mine=sorted.find(a=>a.i===r.ai);
   const row=a=>`<li class="${a.i===r.ai?'me':''}"><span class="n">${rk(a)}.</span><span>${esc(a.n)}</span><span class="t"><i style="width:${m.key=='w'?a.v/vmax*100:100-(rk(a)-1)/sv.a.length*100}%"></i></span><span class="v">${m.key=='w'?pct(a.v):a.y}</span></li>`;
   const last=S.i==S.ids.length-1;
-  document.getElementById('fb').innerHTML=`<div class="fb"><div class="rate r-${r.r}">${r.lab}<small>+${mw(r.p)}</small></div>
+  document.getElementById('fb').innerHTML=`<div class="fenster fb"><div class="rate r-${r.r}">${r.lab}<small>+${mw(r.p)}</small></div>
   <p>${r.ai<0?'Zeit abgelaufen – keine Antwort.':`<b>${esc(sv.a[r.ai].n)}</b>${m.key=='y'?` (${sv.a[r.ai].y})`:''} – Platz ${r.rank+1} von ${sv.a.length} gültigen Antworten.`}</p>
   <ol class="rank">${show.map(row).join('')}${mine&&!show.includes(mine)?'<li class="gap">…</li>'+row(mine):''}</ol>
   ${m.key=='w'?'<p class="small">Anteile: unsere Schätzung, wie oft Fußballfans diese Antwort geben.</p>':''}</div>
-  <button class="pill go next" id="nx">${last?'Zum Ergebnis':'Weiter'} ▶</button>`;
-  const nx=document.getElementById('nx');nx.onclick=next;nx.focus({preventScroll:true});
+  <button class="knopf go next" id="nx">${last?'Zum Ergebnis':'Weiter'}</button>`;
+  const nx=document.getElementById('nx');nx.onclick=next;nx.focus({preventScroll:true});nx.scrollIntoView({block:'nearest'});
 }
 
 // ---------- Wissensquiz ----------
@@ -139,16 +180,16 @@ function start(cat){
   const pool=cat=='mix'?Object.keys(Q).flatMap(k=>Q[k].map((_,i)=>k+':'+i)):Q[cat].map((_,i)=>cat+':'+i);
   const ids=shuf(pool).slice(0,7);
   S={v:'q',cat,ids,ord:ids.map(()=>shuf([0,1,2,3])),i:0,res:[],pick:null};
-  ask(20);
+  Ton.pfiff();ask(20);
 }
 function ask(left){
-  cancelAnimationFrame(raf);T=20;
+  cancelAnimationFrame(raf);T=20;nachOben();
   const q=qOf(S.ids[S.i]),ord=S.ord[S.i],c=catOf(S.cat);
-  app.innerHTML=`<div class="bar"><span class="chip">${esc(c.name)}</span><span class="chip">Frage <b>${S.i+1}</b> / ${S.ids.length}</span><span class="grow"></span><span class="chip">Marktwert <b id="sc">${mw(total(S))}</b></span></div>
-  <div class="timer" id="tm">${'<i></i>'.repeat(20)}</div>
-  <div class="q">${esc(q[0])}</div>
-  <div class="ans">${ord.map((o,k)=>`<button class="a" data-k="${k}"><span class="k">${k+1}</span><span>${esc(q[1][o])}</span></button>`).join('')}</div>
-  <div id="fb"></div>`;
+  tafelSpiel();Stadion.frage(hell());
+  app.innerHTML=`<div class="q"><div><small>${icon(c.ic)}${esc(c.name)}</small>${esc(q[0])}</div></div>
+  <div><div class="ans">${ord.map((o,k)=>`<button class="a" data-k="${k}"><span class="k">${k+1}</span><span>${esc(q[1][o])}</span></button>`).join('')}</div>
+  <div id="fb"></div></div>${fuss()}`;
+  fertig();
   app.querySelectorAll('.a').forEach(b=>b.onclick=()=>pick(+b.dataset.k));
   if(S.pick!=null){reveal();return}
   runTimer(left,()=>pick(-1));save();
@@ -165,11 +206,11 @@ function pick(k){
 function reveal(){
   const q=qOf(S.ids[S.i]),ord=S.ord[S.i],r=S.res[S.i];
   app.querySelectorAll('.a').forEach((b,k)=>{b.disabled=true;b.classList.add(ord[k]===0?'right':k===S.pick?'wrong':'dim')});
-  document.getElementById('sc').textContent=mw(total(S));
+  schuss(r.ok?'tor':r.to?'aus':'halten',r.p);
   const last=S.i==S.ids.length-1;
-  document.getElementById('fb').innerHTML=`<div class="fb"><div class="rate r-${r.r}">${r.lab}<small>+${mw(r.p)}</small></div><p>${r.to?'Zeit abgelaufen! ':''}${r.ok?'':'Richtig wäre: <b>'+esc(q[1][0])+'</b>. '}${esc(q[2])}</p></div>
-  <button class="pill go next" id="nx">${last?'Zum Ergebnis':'Weiter'} ▶</button>`;
-  const nx=document.getElementById('nx');nx.onclick=next;nx.focus({preventScroll:true});
+  document.getElementById('fb').innerHTML=`<div class="fenster fb"><div class="rate r-${r.r}">${r.lab}<small>+${mw(r.p)}</small></div><p>${r.to?'Zeit abgelaufen! ':''}${r.ok?'':'Richtig wäre: <b>'+esc(q[1][0])+'</b>. '}${esc(q[2])}</p></div>
+  <button class="knopf go next" id="nx">${last?'Zum Ergebnis':'Weiter'}</button>`;
+  const nx=document.getElementById('nx');nx.onclick=next;nx.focus({preventScroll:true});nx.scrollIntoView({block:'nearest'});
 }
 
 function next(){
@@ -179,27 +220,37 @@ function result(){
   cancelAnimationFrame(raf);
   const surv=!!modeOf(S.cat);S.v='res';S.surv=surv;
   const sc=total(S),max=S.ids.length*100,c=catOf(S.cat),best=store.get(),rec=sc>(best[S.cat]||0);
-  if(rec&&!S.saved){best[S.cat]=sc;store.set(best)}S.saved=1;save();
+  const neuesEnde=!S.saved;if(!S.saved){S.rekord=rec&&sc>0;if(rec){best[S.cat]=sc;store.set(best)}}S.saved=1;save();
   const f=sc/max,name=surv?c.name+' Antwort':c.name;
   const title=f>=.85?'Weltstar – Rekordtransfer!':f>=.65?'Topklub-Kandidat':f>=.35?'Solider Bundesligaprofi':f>0?'Leihspieler – Kopf hoch!':'Ablösefrei';
   const sub=surv?`${S.res.filter(r=>r.p==100).length}× Platz 1`:`${S.res.filter(r=>r.ok).length} von ${S.ids.length} richtig`;
-  app.innerHTML=`<div class="res"><span class="chip">${esc(name)} · ${sub}</span>
-  <div class="big">${mw(sc)}<small>von max. ${mw(max)}</small></div><h2>${title}</h2>${rec&&sc>0?'<p style="color:var(--gold);margin:6px 0 0">Neuer Bestwert!</p>':''}
+  if(neuesEnde)Ton.ende();nachOben();Stadion.ende(hell(),f>=.65);
+  tafel.innerHTML=`<h1 class="vh">Flutlicht</h1><div class="werte"><div>Marktwert von höchstens ${mw(max)}<b>${mw(sc)}</b></div></div><div class="unten"><div class="ruf">Abpfiff</div></div>`;
+  app.innerHTML=`<div class="fenster res"><h2>${title}</h2><p>${esc(name)}: ${sub}</p>${S.rekord?'<p class="rekord">Neuer Bestwert!</p>':''}
   <div class="sq">${S.res.map(r=>`<i style="background:${RCOL[r.r]}" title="${r.lab}"></i>`).join('')}</div>
-  <div class="pills"><button class="pill go" id="again">Nochmal</button><button class="pill" id="home">Menü</button></div>
-  <div class="pills" style="grid-template-columns:minmax(0,1fr)"><button class="pill" id="cp">Ergebnis kopieren</button></div>
+  <div class="leiste"><button class="knopf go" id="again">Nochmal</button><button class="knopf" id="home">Menü</button><button class="knopf" id="cp">Ergebnis kopieren</button></div>
   <ul class="list">${S.res.map(r=>{if(surv){const sv=SV[r.si];return `<li><i style="background:${RCOL[r.r]}"></i><span>${esc(sv.q)}<small>${r.ai<0?'Keine Antwort':`${esc(sv.a[r.ai].n)} · Platz ${r.rank+1} von ${sv.a.length}`}</small></span><b>+${mw(r.p)}</b></li>`}
     const q=qOf(r.ref);return `<li><i style="background:${RCOL[r.r]}"></i><span>${esc(q[0])}<small>${esc(q[1][0])}</small></span><b>+${mw(r.p)}</b></li>`}).join('')}</ul></div>`;
   document.getElementById('again').onclick=()=>surv?startS(S.cat):start(S.cat);
-  document.getElementById('home').onclick=menu;
+  document.getElementById('home').onclick=menu;fertig();document.getElementById('again').focus({preventScroll:true});
   document.getElementById('cp').onclick=async e=>{const t=`Flutlicht · ${name}: Marktwert ${mw(sc)} (max. ${mw(max)})\n${S.res.map(r=>RE[r.r]).join('')}`;
     try{await navigator.clipboard.writeText(t);e.target.textContent='Kopiert!'}catch(x){e.target.textContent='Kopieren nicht möglich'}};
 }
 
+// ---------- Tastatur ----------
 addEventListener('keydown',e=>{
-  if(e.target.tagName=='INPUT')return;
-  if(S.v=='q'&&S.pick==null&&/^[1-4]$/.test(e.key))pick(+e.key-1);
-  else if((S.v=='q'||S.v=='s')&&S.pick!=null&&e.key=='Enter'&&document.activeElement?.id!='nx')next();
+  if(e.target.tagName=='INPUT'||e.ctrlKey||e.metaKey||e.altKey)return;
+  if(S.v=='q'&&S.pick==null&&/^[1-4]$/.test(e.key))return pick(+e.key-1);
+  if((S.v=='q'||S.v=='s')&&S.pick!=null&&e.key=='Enter'&&document.activeElement==document.body)return next();
+  const d={ArrowUp:[0,-1],ArrowDown:[0,1],ArrowLeft:[-1,0],ArrowRight:[1,0]}[e.key];
+  if(!d||S.v=='res'&&d[1])return;
+  const alle=[...app.querySelectorAll('button:not(:disabled)')].filter(b=>b.offsetParent);if(!alle.length)return;
+  e.preventDefault();
+  const jetzt=alle.includes(document.activeElement)?document.activeElement:app.querySelector('.wahl.sel');
+  if(!jetzt){alle[0].focus();return}
+  const m=b=>{const r=b.getBoundingClientRect();return[r.left+r.width/2,r.top+r.height/2]},[x,y]=m(jetzt);let wer=null,wert=1e9;
+  for(const b of alle){if(b==jetzt)continue;const[u,v]=m(b),vor=(u-x)*d[0]+(v-y)*d[1],quer=Math.abs((u-x)*d[1])+Math.abs((v-y)*d[0]);if(vor<8||d[0]&&quer>30)continue;const w=vor+quer*(d[1]?.35:2);if(w<wert){wert=w;wer=b}}
+  if(wer){wer.focus();Ton.wahl()}
 });
 
 // ---------- Start / Wiederherstellen ----------
