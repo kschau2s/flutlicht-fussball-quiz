@@ -71,14 +71,22 @@ function tafelSpiel(){
   tafel.innerHTML=`<h1 class="vh">Flutlicht</h1><div class="werte"><div>Marktwert<b id="sc">${mw(total(S))}</b></div><div>Frage<b>${S.i+1}/${S.ids.length}</b></div><div>Zeit<b id="sek">${T}</b></div></div>
   <div class="unten" id="unten"><div class="timer" id="tm" aria-hidden="true">${'<i></i>'.repeat(20)}</div></div>`;
 }
+// Jede Antwortstufe hat eine eigene Szene im Stadion. Der Ruf kommt erst, wenn der Ball drin (oder weg) ist
+const RUF={perfekt:'Traumtor!',stark:'Hammer-Tor!',gut:'Frech gelupft!',knapp:'Abgestaubt!',schwach:'Pfosten!',daneben:'Gehalten!',aus:'Zeit ist um!'};
 function tafelRuf(art,p){
-  const text={tor:'Tor!',pfosten:'Pfosten!',halten:'Gehalten!',aus:'Zeit ist um!'}[art];
-  document.getElementById('unten').innerHTML=`<div class="ruf${art=='tor'||art=='pfosten'?'':' schlecht'}">${text}</div>`;
-  const sc=document.getElementById('sc'),bis=total(S),von=bis-p,a=performance.now();
+  const unten=document.getElementById('unten'),sc=document.getElementById('sc'),bis=total(S),von=bis-p,a=performance.now(),warte=Stadion.wartezeit(art)*1000;
+  unten.innerHTML='';sc.textContent=mw(von);
+  setTimeout(()=>{unten.innerHTML=`<div class="ruf${art=='daneben'||art=='aus'?' schlecht':''}">${RUF[art]}</div>`},warte);
   if(!p||wenigBewegung.matches){sc.textContent=mw(bis);return}
-  const z=()=>{if(!sc.isConnected)return;const u=Math.min(1,Math.max(0,(performance.now()-a-400)/700));sc.textContent=mw(u<1?Math.round((von+(bis-von)*u)/2)*2:bis);if(u<1)requestAnimationFrame(z)};z();
+  const z=()=>{if(!sc.isConnected)return;const u=Math.min(1,Math.max(0,(performance.now()-a-warte)/700));sc.textContent=mw(!u?von:u<1?Math.round((von+(bis-von)*u)/2)*2:bis);if(u<1)requestAnimationFrame(z)};z();
 }
-function schuss(art,p){Stadion.schuss(art=='aus'?'halten':art,hell());tafelRuf(art,p);Ton[art=='aus'?'halten':art]()}
+function schuss(art,p){Stadion.schuss(art,hell());tafelRuf(art,p);Ton[art]()}
+// Erst die Szene zeigen, dann auf kleinen Bildschirmen zum Weiter-Knopf rücken, außer man hat selbst schon gescrollt
+function zeigWeiter(){
+  const nx=document.getElementById('nx');nx.onclick=next;nx.focus({preventScroll:true});nachOben();
+  setTimeout(()=>{if(nx.isConnected&&scrollY<4)nx.scrollIntoView({block:'nearest',behavior:wenigBewegung.matches?'auto':'smooth'})},wenigBewegung.matches?0:2600);
+}
+const abseits=()=>{Stadion.abseits();Ton.abseits()};
 const fuss=()=>`<div class="leiste"><button class="knopf" data-menue>Menü</button><button class="knopf" data-ton></button></div>`;
 function fertig(){
   app.querySelectorAll('[data-menue]').forEach(b=>b.onclick=menu);
@@ -118,6 +126,7 @@ function menu(){
   <div class="leiste"><button class="knopf" id="howb" aria-expanded="false" aria-controls="how">So geht's</button><button class="knopf" id="vitb" aria-expanded="false" aria-controls="vit">Vitrine</button><button class="knopf" data-ton></button></div>
   <div class="fenster text" id="how" hidden><h2>So geht's</h2><ul>
   <li><b>Der Angriff:</b> Jede Frage ist ein Angriff. Triffst du, steigt dein Marktwert und im Stadion gehen mehr Lampen an.</li>
+  <li><b>Vom Traumtor bis zur Parade:</b> Je besser die Antwort, desto schöner der Abschluss: Fallrückzieher, Gewaltschuss, Lupfer, Abstauber oder nur der Pfosten. Falsche Antworten hält der Torwart, und wenn die Zeit abläuft, grätscht dir ein Verteidiger den Ball weg. Bei ungültigen Eingaben hebt der Linienrichter die Fahne.</li>
   <li><b>Tagesquiz:</b> Häufigste, Seltenste, Älteste und Neueste haben jeden Tag fünf neue Fragen, für alle dieselben. Du kannst jeden Modus nur einmal am Tag spielen, und die Uhr läuft auch weiter, wenn du die Seite verlässt. Um Mitternacht deutscher Zeit gibt es neue Fragen.</li>
   <li><b>Freies Spiel:</b> Zufällige Fragen, so oft du willst. Die Fragen aus dem heutigen Tagesquiz kommen dort nicht vor.</li>
   <li><b>Selbst antworten:</b> Tippe eine gültige Antwort ein, dafür hast du 30 Sekunden. Ungültige Antworten werden abgelehnt, du darfst es nochmal versuchen, solange die Zeit läuft. Kleine Tippfehler sind okay.</li>
@@ -168,7 +177,7 @@ function askS(left){
   g.oninput=()=>{S.draft=g.value;save()};
   document.getElementById('f').onsubmit=e=>{e.preventDefault();if(S.pick!=null)return;
     const i=match(sv,g.value),msg=document.getElementById('msg');
-    if(i<0){msg.textContent=g.value.trim()?`„${g.value.trim()}“ zählt hier nicht – versuch's nochmal.`:'Tippe zuerst eine Antwort ein.';g.classList.remove('shake');void g.offsetWidth;g.classList.add('shake');g.select();return}
+    if(i<0){if(g.value.trim())abseits();msg.textContent=g.value.trim()?`„${g.value.trim()}“ zählt hier nicht – versuch's nochmal.`:'Tippe zuerst eine Antwort ein.';g.classList.remove('shake');void g.offsetWidth;g.classList.add('shake');g.select();return}
     pickS(i)};
   if(S.pick!=null){revealS();return}
   g.focus({preventScroll:true});
@@ -189,7 +198,7 @@ function pickS(ai){
 function revealS(){
   const m=modeOf(S.cat),sv=SV[S.ids[S.i]],r=S.res[S.i],g=document.getElementById('g');
   g.disabled=true;document.getElementById('f').hidden=true;document.getElementById('msg').textContent='';
-  schuss(r.ai<0?'aus':r.p>=50?'tor':'pfosten',r.p);
+  schuss(r.ai<0?'aus':r.r,r.p);
   const vs=vals(sv,m),sorted=sv.a.map((a,i)=>({...a,i,v:vs[i]})).sort((x,y)=>(x.v-y.v)*m.dir),sum=vs.reduce((s,x)=>s+x,0),vmax=Math.max(...vs);
   const rk=a=>vs.filter(x=>(x-a.v)*m.dir<0).length+1;
   const pct=v=>{const x=v/sum*100;return x<1?'<1 %':'≈'+Math.round(x)+' %'};
@@ -201,7 +210,7 @@ function revealS(){
   <ol class="rank">${show.map(row).join('')}${mine&&!show.includes(mine)?'<li class="gap">…</li>'+row(mine):''}</ol>
   ${m.key=='w'?'<p class="small">Anteile: unsere Schätzung, wie oft Fußballfans diese Antwort geben.</p>':''}</div>
   <button class="knopf go next" id="nx">${last?'Zum Ergebnis':'Weiter'}</button>`;
-  const nx=document.getElementById('nx');nx.onclick=next;nx.focus({preventScroll:true});nx.scrollIntoView({block:'nearest'});
+  zeigWeiter();
 }
 
 // ---------- Karrierepfad ----------
@@ -229,6 +238,7 @@ function askK(left){
   document.getElementById('auf').onclick=()=>pickK(false);
   document.getElementById('f').onsubmit=e=>{e.preventDefault();if(S.pick!=null)return;
     if(match(k,g.value)>=0)return pickK(true);
+    if(g.value.trim())abseits();
     document.getElementById('msg').textContent=g.value.trim()?`„${g.value.trim()}“ ist es nicht. Rate weiter!`:'Tippe zuerst einen Namen ein.';g.classList.remove('shake');void g.offsetWidth;g.classList.add('shake');g.select()};
   if(S.pick!=null){revealK();return}
   g.focus({preventScroll:true});
@@ -248,11 +258,10 @@ function pickK(ok,zeit){
 function revealK(){
   const k=KP[S.ids[S.i]],r=S.res[S.i];
   document.getElementById('g').disabled=true;document.getElementById('f').hidden=true;document.getElementById('msg').textContent='';document.getElementById('auf').hidden=true;document.getElementById('ks').textContent='';
-  if(schmal.matches)nachOben();
-  aufdecken(99);schuss(r.ok?'tor':r.to?'aus':'halten',r.p);
+  aufdecken(99);schuss(r.to?'aus':r.r,r.p);
   document.getElementById('fb').innerHTML=`<div class="fenster fb"><div class="rate r-${r.r}">${r.lab}<small>+${mw(r.p)}</small></div><p>${r.to?'Zeit abgelaufen! ':''}${r.ok?'Richtig, das ist':'Gesucht war'} <b>${esc(k.n)}</b>.</p></div>
   <button class="knopf go next" id="nx">${S.i==S.ids.length-1?'Zum Ergebnis':'Weiter'}</button>`;
-  const nx=document.getElementById('nx');nx.onclick=next;nx.focus({preventScroll:true});nx.scrollIntoView({block:'nearest'});
+  zeigWeiter();
 }
 
 // ---------- Wissensquiz ----------
@@ -286,11 +295,11 @@ function pick(k){
 function reveal(){
   const q=qOf(S.ids[S.i]),ord=S.ord[S.i],r=S.res[S.i];
   app.querySelectorAll('.a').forEach((b,k)=>{b.disabled=true;b.classList.add(ord[k]===0?'right':k===S.pick?'wrong':'dim')});
-  schuss(r.ok?'tor':r.to?'aus':'halten',r.p);
+  schuss(r.to?'aus':r.r,r.p);
   const last=S.i==S.ids.length-1;
   document.getElementById('fb').innerHTML=`<div class="fenster fb"><div class="rate r-${r.r}">${r.lab}<small>+${mw(r.p)}</small></div><p>${r.to?'Zeit abgelaufen! ':''}${r.ok?'':'Richtig wäre: <b>'+esc(q[1][0])+'</b>. '}${esc(q[2])}</p></div>
   <button class="knopf go next" id="nx">${last?'Zum Ergebnis':'Weiter'}</button>`;
-  const nx=document.getElementById('nx');nx.onclick=next;nx.focus({preventScroll:true});nx.scrollIntoView({block:'nearest'});
+  zeigWeiter();
 }
 
 function next(){

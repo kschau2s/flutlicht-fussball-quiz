@@ -1,7 +1,7 @@
 # Flutlicht – Fußball-Quiz
 
 Ein Fußball-Quiz im Pixel-Art-Stil, mit einem animierten Stadion bei Nacht.
-Jede Frage ist ein Angriff: Tor, Pfosten oder gehalten. Je höher der Marktwert, desto mehr
+Jede Frage ist ein Angriff, und jede Antwortstufe endet mit einer eigenen Szene. Je höher der Marktwert, desto mehr
 Flutlichter gehen an.
 Es braucht kein Build-Werkzeug und keine Installation: reines HTML, CSS und JavaScript.
 
@@ -32,6 +32,21 @@ Derzeit gibt es 192 Wissensfragen, 119 Spieler im Karrierepfad und 56 Umfrage-Fr
   Bundesliga, WM & EM, Legenden, Europa und Zufallsmix.
 
 Gewertet wird als Transfer-Marktwert: 1 Punkt = 250.000 €, also bis zu 25 Mio. € pro Frage.
+
+## Szenen je Antwortstufe
+
+| Stufe im Code | Szene | Anzeigetafel |
+| --- | --- | --- |
+| `perfekt` | Fallrückzieher in den Winkel, Mannschaftsjubel, La Ola | Traumtor! |
+| `stark` | Gewaltschuss mit Feuerschweif, Kniejubel | Hammer-Tor! |
+| `gut` | Lupfer über den herauslaufenden Torwart | Frech gelupft! |
+| `knapp` | Latte, dann Abstauber | Abgestaubt! |
+| `schwach` | Pfosten, der Ball springt zurück | Pfosten! |
+| `daneben` | Flugparade | Gehalten! |
+| `aus` (Zeit um) | Grätsche eines Verteidigers | Zeit ist um! |
+
+Bei ungültigen Eingaben hebt der Linienrichter die Fahne, die Uhr läuft weiter. Die Szenen stehen in
+`js/stadion.js` (`SZENEN`), die passenden Klänge in `js/ton.js`.
 
 ## Aufbau
 
